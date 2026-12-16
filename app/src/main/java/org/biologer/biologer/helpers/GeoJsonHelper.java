@@ -6,6 +6,7 @@ import android.widget.Toast;
 
 import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.model.LatLng;
+import com.google.maps.android.data.Geometry;
 import com.google.maps.android.data.geojson.GeoJsonFeature;
 import com.google.maps.android.data.geojson.GeoJsonLayer;
 import com.google.maps.android.data.geojson.GeoJsonLineStringStyle;
@@ -20,6 +21,7 @@ import java.util.List;
 /**
  * Utility class to handle GeoJSON layers (e.g., UTM grid lines and point labels).
  */
+@SuppressWarnings("deprecation")
 public class GeoJsonHelper {
 
     private static final String TAG = "Biologer.GeoJsonHelper";
@@ -71,10 +73,24 @@ public class GeoJsonHelper {
         try {
             GeoJsonLayer utmGridPoints = new GeoJsonLayer(map, R.raw.utm_grid_points, context);
             for (GeoJsonFeature f : utmGridPoints.getFeatures()) {
-                utmNames.add(new UTMName(
-                        f.getProperty("Name"),
-                        (LatLng) f.getGeometry().getGeometryObject()
-                ));
+                Geometry geometry = f.getGeometry();
+                if (geometry != null) {
+                    Object geoObject = geometry.getGeometryObject();
+
+                    // Check if geoObject is not null before checking its type or class
+                    if (geoObject != null) {
+                        if (geoObject instanceof LatLng) {
+                            utmNames.add(new UTMName(
+                                    f.getProperty("Name"),
+                                    (LatLng) geoObject
+                            ));
+                        } else {
+                            Log.w(TAG, "Skipping feature due to invalid geometry object type for name: " +
+                                    f.getProperty("Name") + " and type: " +
+                                    geoObject.getClass().getSimpleName());
+                        }
+                    }
+                }
             }
             Log.d(TAG, "UTM grid point labels loaded: " + utmNames.size());
         } catch (IOException | JSONException e) {

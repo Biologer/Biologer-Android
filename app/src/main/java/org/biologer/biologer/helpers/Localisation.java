@@ -1,7 +1,6 @@
 package org.biologer.biologer.helpers;
 
 import android.content.Context;
-import android.os.Build;
 
 import org.biologer.biologer.App;
 import org.biologer.biologer.R;
@@ -18,11 +17,7 @@ public class Localisation {
 
     private static Locale getCurrentLocale() {
         Locale locale;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            locale = App.get().getResources().getConfiguration().getLocales().get(0);
-        } else {
-            locale = App.get().getResources().getConfiguration().locale;
-        }
+        locale = App.get().getResources().getConfiguration().getLocales().get(0);
         return locale;
     }
 

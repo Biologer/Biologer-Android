@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.os.Build;
 import android.os.Bundle;
 import android.text.Html;
 import android.text.method.ScrollingMovementMethod;
@@ -183,11 +182,7 @@ public class ActivityAnnouncement extends AppCompatActivity {
 
         binding.announcementReadingTitle.setText(title);
         binding.announcementReadingText.setMovementMethod(new ScrollingMovementMethod());
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            binding.announcementReadingText.setText(Html.fromHtml(text, Html.FROM_HTML_MODE_LEGACY));
-        } else {
-            binding.announcementReadingText.setText(Html.fromHtml(text));
-        }
+        binding.announcementReadingText.setText(Html.fromHtml(text, Html.FROM_HTML_MODE_LEGACY));
         binding.announcementReadingAuthor.setText(author);
         binding.announcementReadingDate.setText(dateString);
 

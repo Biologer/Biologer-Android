@@ -130,7 +130,7 @@ public class BiologerFirebaseMessagingService extends FirebaseMessagingService {
      **/
     @Override
     public void onNewToken(@NonNull String token) {
-        Log.d(TAG, "Refreshed FCM token: " + token);
+        Log.d(TAG, "Refreshed FCM token: " + token.substring(0, Math.min(8, token.length())) + "...");
         sendRegistrationToServer(token);
         subscribeToTopics();
     }

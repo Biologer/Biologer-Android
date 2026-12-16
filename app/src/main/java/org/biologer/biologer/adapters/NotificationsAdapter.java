@@ -2,7 +2,6 @@ package org.biologer.biologer.adapters;
 
 import android.content.Context;
 import android.net.Uri;
-import android.os.Build;
 import android.text.Html;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -74,11 +73,7 @@ public class NotificationsAdapter
         UnreadNotificationsDb notification = notifications.get(position);
 
         TextView textNotifications = viewHolder.textNotification;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            textNotifications.setText(Html.fromHtml(getFormattedMessage(notification), Html.FROM_HTML_MODE_LEGACY));
-        } else {
-            textNotifications.setText(Html.fromHtml(getFormattedMessage(notification)));
-        }
+        textNotifications.setText(Html.fromHtml(getFormattedMessage(notification), Html.FROM_HTML_MODE_LEGACY));
 
         ImageView imageView = viewHolder.observationPhoto;
         imageView.setImageDrawable(null); // Clear the previous image

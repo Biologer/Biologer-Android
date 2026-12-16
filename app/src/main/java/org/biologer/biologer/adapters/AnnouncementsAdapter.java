@@ -60,7 +60,7 @@ public class AnnouncementsAdapter
         TextView textAnnouncementTitle = viewHolder.textAnnouncementTitle;
         textAnnouncementTitle.setText(announcement.getTitle());
         TextView textAnnouncementText = viewHolder.textAnnouncementText;
-        textAnnouncementText.setText(Html.fromHtml(announcement.getMessage()));
+        textAnnouncementText.setText(Html.fromHtml(announcement.getMessage(), Html.FROM_HTML_MODE_LEGACY));
 
         if (!announcement.isRead()) {
             textAnnouncementTitle.setTypeface(null, Typeface.BOLD);

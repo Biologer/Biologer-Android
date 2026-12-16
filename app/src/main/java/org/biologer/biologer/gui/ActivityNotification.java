@@ -1,5 +1,7 @@
 package org.biologer.biologer.gui;
 
+import static android.text.Html.fromHtml;
+
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -111,12 +113,8 @@ public class ActivityNotification extends AppCompatActivity implements Notificat
             Log.e(TAG, "Could not ge notification from ObjectBox: " + e);
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            binding.textViewNotificationText.setText(Html.fromHtml(getFormattedMessage(),
-                    Html.FROM_HTML_MODE_LEGACY));
-        } else {
-            binding.textViewNotificationText.setText(Html.fromHtml(getFormattedMessage()));
-        }
+        binding.textViewNotificationText.setText(fromHtml(getFormattedMessage(),
+                Html.FROM_HTML_MODE_LEGACY));
         downloaded = "no";
 
         loadNotificationData();
@@ -305,11 +303,7 @@ public class ActivityNotification extends AppCompatActivity implements Notificat
     private void getFieldObservationData() {
         // Show current identification of the taxon online
         String finalTaxon = getString(R.string.observation_taxon) + " <i>" + notification.getFinalTaxonName() + "</i>";
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            binding.textViewFinalTaxon.setText(Html.fromHtml(finalTaxon, Html.FROM_HTML_MODE_LEGACY));
-        } else {
-            binding.textViewFinalTaxon.setText(Html.fromHtml(finalTaxon));
-        }
+        binding.textViewFinalTaxon.setText(fromHtml(finalTaxon, Html.FROM_HTML_MODE_LEGACY));
 
         // Show field observation ID
         String idText = getString(R.string.observation_id) + " " + notification.getFieldObservationId();

@@ -16,6 +16,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 
+@SuppressWarnings("deprecation")
 public class KmlHelper {
 
     private static final String TAG = "Biologer.KmlHelper";
