@@ -6,6 +6,7 @@ import android.Manifest;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.graphics.Point;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -18,6 +19,7 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -53,12 +55,11 @@ import com.google.maps.android.collections.CircleManager;
 import com.google.maps.android.collections.MarkerManager;
 import com.google.maps.android.ui.IconGenerator;
 
+import org.biologer.biologer.helpers.ElevationHelper;
 import org.biologer.biologer.helpers.Localisation;
 import org.biologer.biologer.R;
 import org.biologer.biologer.SettingsManager;
 import org.biologer.biologer.helpers.NumbersHelper;
-import org.biologer.biologer.network.InternetConnection;
-import org.biologer.biologer.network.RetrofitClient;
 import org.biologer.biologer.network.json.ElevationResponse;
 import org.biologer.biologer.helpers.GeoJsonHelper;
 import org.biologer.biologer.helpers.KmlHelper;
@@ -72,8 +73,6 @@ import java.util.Locale;
 import java.util.Objects;
 
 import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
 
 public class ActivityMap extends AppCompatActivity implements OnMapReadyCallback {
 
@@ -118,7 +117,7 @@ public class ActivityMap extends AppCompatActivity implements OnMapReadyCallback
         getViews();
 
         // Elevation fetch after views exist
-        if (elevation == null || "0".equals(elevation)) {
+        if (ElevationHelper.isElevationInvalid(elevation)) {
             updateElevationAndSave(latLong, true, false);
         }
     }
@@ -572,7 +571,7 @@ public class ActivityMap extends AppCompatActivity implements OnMapReadyCallback
 
             touchOverlay.setOnTouchListener(new View.OnTouchListener() {
                 private static final int TAP_TIMEOUT_MS = 200;
-                private static final int LONG_PRESS_MS  = android.view.ViewConfiguration.getLongPressTimeout(); // ~500ms
+                private static final int LONG_PRESS_MS  = ViewConfiguration.getLongPressTimeout(); // ~500ms
                 private static final int TAP_SLOP_DP    = 14;
                 private static final int HIT_SLOP_DP    = 24; // how close you must be to the marker to count as "on marker"
 
@@ -584,7 +583,7 @@ public class ActivityMap extends AppCompatActivity implements OnMapReadyCallback
                     @Override public void run() {
                         if (mMap == null || marker == null) return;
                         longPressFired = true;
-                        android.graphics.Point mp = mMap.getProjection().toScreenLocation(marker.getPosition());
+                        Point mp = mMap.getProjection().toScreenLocation(marker.getPosition());
                         float dx = Math.abs(downX - mp.x);
                         float dy = Math.abs(downY - mp.y);
                         if (dx <= dpToPx(HIT_SLOP_DP) && dy <= dpToPx(HIT_SLOP_DP)) {
@@ -701,7 +700,7 @@ public class ActivityMap extends AppCompatActivity implements OnMapReadyCallback
                                 float dy = Math.abs(event.getY() - downY);
                                 if (dt < TAP_TIMEOUT_MS && dx < dpToPx(TAP_SLOP_DP) && dy < dpToPx(TAP_SLOP_DP)) {
                                     v.performClick();
-                                    android.graphics.Point p = new android.graphics.Point(Math.round(event.getX()), Math.round(event.getY()));
+                                    Point p = new Point(Math.round(event.getX()), Math.round(event.getY()));
                                     LatLng tapped = mMap.getProjection().fromScreenLocation(p);
                                     handleUserTap(tapped);
                                 } else {
@@ -894,7 +893,7 @@ public class ActivityMap extends AppCompatActivity implements OnMapReadyCallback
             return true;
         }
         if (id == R.id.action_save) {
-            updateElevationAndSave(latLong, elevation == null || elevation.isEmpty(), true);
+            updateElevationAndSave(latLong, ElevationHelper.isElevationInvalid(elevation), true);
         }
         return true;
     }
@@ -917,67 +916,40 @@ public class ActivityMap extends AppCompatActivity implements OnMapReadyCallback
     }
 
     private void updateElevationAndSave(LatLng coordinates, boolean update_elevation, boolean save) {
-        if (InternetConnection.isConnected(this)) {
-            if (update_elevation) {
-                // Sometimes the coordinates are null. Don't know why!
-                if (coordinates == null) {
-                    Log.w(TAG, "updateElevationAndSave called with null coordinates; skipping");
-                    Toast.makeText(this, R.string.empty_coordinates, Toast.LENGTH_LONG).show();
-                    if (save) saveAndExit();
-                    return;
-                }
-
-                // Sometimes the database url is null.
-                String databaseUrl = SettingsManager.getDatabaseName();
-                if (databaseUrl == null || databaseUrl.isEmpty()) {
-                    Log.w(TAG, "updateElevationAndSave called with null database URL; skipping");
-                    Toast.makeText(this, R.string.empty_database_url, Toast.LENGTH_LONG).show();
-                    return;
-                }
-
-                if (elevationCall != null && !elevationCall.isCanceled()) {
-                    elevationCall.cancel();
-                }
-
-                elevationCall = RetrofitClient
-                        .getService(databaseUrl)
-                        .getElevation(coordinates.latitude, coordinates.longitude);
-
-                Log.d(TAG, "Requesting altitude for Latitude: " + coordinates.latitude + "; Longitude: " + coordinates.longitude);
-                elevationCall.enqueue(new Callback<>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ElevationResponse> call, @NonNull Response<ElevationResponse> response) {
-                        if (response.body() != null && !isFinishing()) {
-                            Long elev = response.body().getElevation();
-                            elevation = elev != null ? String.valueOf(elev) : "0.0";
-                            Log.d(TAG, "Elevation for this point is " + elevation + ".");
-                            if (save) saveAndExit(); else editTextElevation.setText(elevation);
-                        }
-                        elevationCall = null;
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ElevationResponse> call, @NonNull Throwable t) {
-                        if (!isFinishing()) {
-                            Log.w(TAG, "Failed to fetch elevation: " + t.getMessage());
-                            elevation = "0.0";
-                            if (save) saveAndExit(); else editTextElevation.setText(elevation);
-                        }
-                        elevationCall = null;
-                    }
-                });
-            } else {
-                if (save) {
-                    saveAndExit();
-                }
+        if (update_elevation) {
+            if (coordinates == null) {
+                Log.w(TAG, "updateElevationAndSave called with null coordinates; skipping");
+                Toast.makeText(this, R.string.empty_coordinates, Toast.LENGTH_LONG).show();
+                if (save) saveAndExit();
+                return;
             }
+
+            if (elevationCall != null && !elevationCall.isCanceled()) {
+                elevationCall.cancel();
+            }
+
+            elevationCall = ElevationHelper.fetchElevation(this, coordinates.latitude, coordinates.longitude, new ElevationHelper.ElevationCallback() {
+                @Override
+                public void onSuccess(Long elev) {
+                    elevation = (elev != null && elev > 0) ? String.valueOf(elev) : null;
+                    if (!isFinishing()) {
+                        if (save) saveAndExit(); else editTextElevation.setText(elevation != null ? elevation : "");
+                    }
+                    elevationCall = null;
+                }
+
+                @Override
+                public void onFailure(Throwable t) {
+                    elevation = null;
+                    if (!isFinishing()) {
+                        if (save) saveAndExit(); else editTextElevation.setText("");
+                    }
+                    elevationCall = null;
+                }
+            });
         } else {
-            Log.d(TAG, "No internet connection, won’t fetch the altitude!");
-            elevation = "0.0";
             if (save) {
                 saveAndExit();
-            } else {
-                editTextElevation.setText(elevation);
             }
         }
     }
@@ -988,8 +960,8 @@ public class ActivityMap extends AppCompatActivity implements OnMapReadyCallback
             accuracy = "10000";
         }
         returnLocation.putExtra("google_map_accuracy", String.valueOf(safeAccuracyInt()));
-        returnLocation.putExtra("google_map_lat", String.valueOf(latLong.latitude));
-        returnLocation.putExtra("google_map_long", String.valueOf(latLong.longitude));
+        returnLocation.putExtra("google_map_lat", String.valueOf(NumbersHelper.roundDouble(latLong.latitude, 6)));
+        returnLocation.putExtra("google_map_long", String.valueOf(NumbersHelper.roundDouble(latLong.longitude, 6)));
         returnLocation.putExtra("google_map_elevation", elevation);
         returnLocation.putExtra("google_map_location_name", location_name);
         setResult(3, returnLocation);
@@ -1095,7 +1067,7 @@ public class ActivityMap extends AppCompatActivity implements OnMapReadyCallback
     // Move handle to a screen x/y (map overlay touch → LatLng)
     private void moveAccuracyHandleToScreen(float x, float y) {
         if (mMap == null || accuracyHandle == null) return;
-        android.graphics.Point p = new android.graphics.Point(Math.round(x), Math.round(y));
+        Point p = new Point(Math.round(x), Math.round(y));
         LatLng pos = mMap.getProjection().fromScreenLocation(p);
         accuracyHandle.setPosition(pos);
 
@@ -1125,7 +1097,7 @@ public class ActivityMap extends AppCompatActivity implements OnMapReadyCallback
     // Hit-test helper: is (x,y) near the handle on screen?
     private boolean isNearHandle(float x, float y) {
         if (mMap == null || accuracyHandle == null || !accuracyHandle.isVisible()) return false;
-        android.graphics.Point hp = mMap.getProjection().toScreenLocation(accuracyHandle.getPosition());
+        Point hp = mMap.getProjection().toScreenLocation(accuracyHandle.getPosition());
         float dx = Math.abs(x - hp.x);
         float dy = Math.abs(y - hp.y);
         float slop = getResources().getDisplayMetrics().density * HANDLE_HIT_SLOP_DP;

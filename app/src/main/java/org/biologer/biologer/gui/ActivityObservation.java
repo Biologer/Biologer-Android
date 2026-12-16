@@ -55,6 +55,7 @@ import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipDrawable;
 import com.google.android.material.textfield.TextInputEditText;
 
+import org.biologer.biologer.helpers.ElevationHelper;
 import org.biologer.biologer.helpers.Localisation;
 import org.biologer.biologer.R;
 import org.biologer.biologer.SettingsManager;
@@ -317,7 +318,12 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
             @Override
             public void onLocationChanged(@NonNull Location location) {
                 viewModel.setCoordinates(new LatLng(location.getLatitude(), location.getLongitude()));
-                viewModel.setElevation(location.getAltitude());
+                if (location.hasAltitude() && location.getAltitude() > 0) {
+                    viewModel.setElevation(location.getAltitude());
+                } else {
+                    viewModel.setElevation(null);
+                    updateElevationFromApi(location.getLatitude(), location.getLongitude());
+                }
                 viewModel.setAccuracy((double) location.getAccuracy());
             }
 
@@ -342,6 +348,23 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
         };
 
         locationManager = (LocationManager) getSystemService(LOCATION_SERVICE);
+    }
+
+    private void updateElevationFromApi(double latitude, double longitude) {
+        ElevationHelper.fetchElevation(this, latitude, longitude, new ElevationHelper.ElevationCallback() {
+            @Override
+            public void onSuccess(Long elev) {
+                if (elev != null && elev > 0 && !isFinishing()) {
+                    viewModel.setElevation((double) elev);
+                    Log.d(TAG, "Elevation updated from API: " + elev);
+                }
+            }
+
+            @Override
+            public void onFailure(Throwable t) {
+                Log.w(TAG, "Failed to fetch elevation from API: " + t.getMessage());
+            }
+        });
     }
 
     private void setViewModelObservers() {
@@ -1528,9 +1551,15 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
     }
 
     public Double getElevationFromMap(ActivityResult result) {
-        if (result.getData() != null) {
-            if (result.getData().getExtras() != null) {
-                return Double.valueOf(Objects.requireNonNull(result.getData().getExtras().getString("google_map_elevation"), "Map elevation must not be null!"));
+        if (result.getData() != null && result.getData().getExtras() != null) {
+            String elevStr = result.getData().getExtras().getString("google_map_elevation");
+            if (elevStr != null && !elevStr.trim().isEmpty()) {
+                try {
+                    double val = Double.parseDouble(elevStr.trim());
+                    return val > 0 ? val : null;
+                } catch (NumberFormatException e) {
+                    return null;
+                }
             }
         }
         return null;
