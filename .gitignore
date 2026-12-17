@@ -20,6 +20,9 @@ out/
 .gradle/
 build/
 
+# M8 mappings
+app/release/mapping.txt
+
 # Local configuration file (sdk path, etc)
 local.properties
 
