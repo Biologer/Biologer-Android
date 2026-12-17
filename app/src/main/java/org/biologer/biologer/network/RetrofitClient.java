@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import org.biologer.biologer.BuildConfig;
 import org.biologer.biologer.SettingsManager;
 
 import java.util.concurrent.TimeUnit;
@@ -31,10 +32,7 @@ public class RetrofitClient {
                 mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
                 mapper.setSerializationInclusion(JsonInclude.Include.NON_NULL);
 
-                HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
-                logging.setLevel(HttpLoggingInterceptor.Level.BODY);
-
-                OkHttpClient client = new OkHttpClient.Builder()
+                OkHttpClient.Builder clientBuilder = new OkHttpClient.Builder()
                         .connectTimeout(30, TimeUnit.SECONDS)
                         .readTimeout(60, TimeUnit.SECONDS)
                         .writeTimeout(60, TimeUnit.SECONDS)
@@ -47,13 +45,18 @@ public class RetrofitClient {
 
                                     return chain.proceed(request);
                                 }
-                        )
-                        .addInterceptor(logging)
-                        .build();
+                        );
+
+                if (BuildConfig.DEBUG) {
+                    HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
+                    logging.redactHeader("Authorization");
+                    logging.setLevel(HttpLoggingInterceptor.Level.BODY);
+                    clientBuilder.addInterceptor(logging);
+                }
 
                 retrofit = new Retrofit.Builder()
                         .baseUrl(base_url)
-                        .client(client)
+                        .client(clientBuilder.build())
                         .addConverterFactory(JacksonConverterFactory.create(mapper))
                         .build();
             }

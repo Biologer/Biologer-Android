@@ -31,8 +31,11 @@
 ###############################################
 # Biologer app
 ###############################################
-# Keep my entire code, damn you proguard!!!
--keep class org.biologer.** { *; }
+# Keep Jackson JSON request/response models (accessed via reflection)
+-keep class org.biologer.biologer.network.json.** { *; }
+
+# Keep ObjectBox @Entity classes and generated Cursor/MyObjectBox metadata
+-keep class org.biologer.biologer.sql.** { *; }
 
 # =================================================================================
 # ProGuard/R8 rules for Retrofit 2.x and OkHttp 3.x

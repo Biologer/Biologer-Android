@@ -17,6 +17,7 @@ import org.biologer.biologer.network.json.TimedCountResponse;
 import org.biologer.biologer.network.json.UnreadNotificationsResponse;
 import org.biologer.biologer.network.json.UploadFileResponse;
 import org.biologer.biologer.network.json.UserDataResponse;
+import org.biologer.biologer.network.json.UserUpdateRequest;
 
 import okhttp3.MultipartBody;
 import okhttp3.ResponseBody;
@@ -199,17 +200,19 @@ public interface RetrofitService {
             @Path("user_id") long userId,
             @Query("delete_observations") int delete_observations);
 
-    @Headers({"Accept: application/json" })
+    @Headers({"Accept: application/json",
+            "content-type: application/json"})
     @PUT("/api/users/{user_id}")
     Call<ResponseBody> editUserEmail(
             @Path("user_id") long userId,
-            @Query("email") String email);
+            @Body UserUpdateRequest body);
 
-    @Headers({"Accept: application/json" })
+    @Headers({"Accept: application/json",
+            "content-type: application/json"})
     @PUT("/api/users/{user_id}")
     Call<ResponseBody> editUserPassword(
             @Path("user_id") long userId,
-            @Query("password") String password);
+            @Body UserUpdateRequest body);
 
     @Headers({"Accept: application/json"})
     @GET("/api/announcements")

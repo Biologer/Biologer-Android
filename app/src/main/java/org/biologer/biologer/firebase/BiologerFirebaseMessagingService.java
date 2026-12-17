@@ -140,7 +140,9 @@ public class BiologerFirebaseMessagingService extends FirebaseMessagingService {
                 .addOnCompleteListener(task -> {
                     if (task.isSuccessful()) {
                         String token = task.getResult();
-                        Log.d(TAG, "Obtained FCM token: " + token);
+                        if (token != null) {
+                            Log.d(TAG, "Obtained FCM token: " + token.substring(0, Math.min(8, token.length())) + "...");
+                        }
                         sendRegistrationToServer(token);
                     } else {
                         Log.w(TAG, "Fetching FCM token failed", task.getException());

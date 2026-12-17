@@ -29,6 +29,7 @@ import org.biologer.biologer.App;
 import org.biologer.biologer.R;
 import org.biologer.biologer.SettingsManager;
 import org.biologer.biologer.network.RetrofitClient;
+import org.biologer.biologer.network.json.UserUpdateRequest;
 import org.biologer.biologer.helpers.ObjectBoxHelper;
 import org.biologer.biologer.sql.UserDb;
 
@@ -437,7 +438,8 @@ public class PreferencesAccountSetup extends PreferenceFragmentCompat {
         Log.d(TAG, "This is the user ID: " + userData.getUserId() + " (email " + userData.getEmail() + ").");
 
         Call<ResponseBody> changePassword = RetrofitClient
-                .getService(SettingsManager.getDatabaseName()).editUserPassword(user_id, newPassword);
+                .getService(SettingsManager.getDatabaseName())
+                .editUserPassword(user_id, UserUpdateRequest.forPassword(newPassword));
         changePassword.enqueue(new Callback<>() {
             @Override
             public void onResponse(@NonNull Call<ResponseBody> call, @NonNull Response<ResponseBody> response) {
@@ -484,7 +486,8 @@ public class PreferencesAccountSetup extends PreferenceFragmentCompat {
         Log.d(TAG, "This is the user ID: " + userData.getUserId() + " (email " + newEmail + ").");
 
         Call<ResponseBody> changeEmailAddress = RetrofitClient
-                .getService(SettingsManager.getDatabaseName()).editUserEmail(user_id, newEmail);
+                .getService(SettingsManager.getDatabaseName())
+                .editUserEmail(user_id, UserUpdateRequest.forEmail(newEmail));
         changeEmailAddress.enqueue(new Callback<>() {
             @Override
             public void onResponse(@NonNull Call<ResponseBody> call, @NonNull Response<ResponseBody> response) {
