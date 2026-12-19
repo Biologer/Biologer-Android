@@ -503,6 +503,7 @@
     <string name="no_internet_connection">Nincs internetkapcsolat.</string>
     <string name="file_creation_failed">Hiba történt a CSV-adatok exportálásához szükséges fájl létrehozásakor.</string>
     <string name="no_announcement_locally">A közlemény nem érhető el a helyi adatbázisban.</string>
+    <string name="no_announcement_yet">Még nincs közlemény!</string>
     <string name="failed_to_download_announcement">Nem sikerült letölteni a közleményt.</string>
     <string name="loading">Betöltés…</string>
     <string name="error_loading_timed_count_id">Az időzített számláló azonosítója nulla!</string>

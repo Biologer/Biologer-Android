@@ -182,7 +182,9 @@ public class ActivityAnnouncement extends AppCompatActivity {
 
         binding.announcementReadingTitle.setText(title);
         binding.announcementReadingText.setMovementMethod(new ScrollingMovementMethod());
-        binding.announcementReadingText.setText(Html.fromHtml(text, Html.FROM_HTML_MODE_LEGACY));
+        binding.announcementReadingText.setText(Html.fromHtml(
+                text != null ? text : "",
+                Html.FROM_HTML_MODE_LEGACY));
         binding.announcementReadingAuthor.setText(author);
         binding.announcementReadingDate.setText(dateString);
 

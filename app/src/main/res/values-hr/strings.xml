@@ -513,6 +513,7 @@
     <string name="no_internet_connection">Niste spojeni na internet.</string>
     <string name="file_creation_failed">Ne mogu stvoriti datoteku za izvoz CSV podataka.</string>
     <string name="no_announcement_locally">Obavijest nije dostupna u vašoj lokalnoj bazi podataka.</string>
+    <string name="no_announcement_yet">Još nema obavijesti!</string>
     <string name="failed_to_download_announcement">Ne mogu preuzeti obavijest.</string>
     <string name="loading">Učitavam…</string>
     <string name="error_loading_timed_count_id">ID vremenskog brojanja je nula!</string>

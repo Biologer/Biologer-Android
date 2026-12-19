@@ -513,6 +513,7 @@
     <string name="no_internet_connection">Нисте повезани на интернет.</string>
     <string name="file_creation_failed">Не могу да направим датотеку за извоз ЦСВ података.</string>
     <string name="no_announcement_locally">Новост није доступна у вашој локалној бази података.</string>
+    <string name="no_announcement_yet">Још нема новости!</string>
     <string name="failed_to_download_announcement">Не могу да преузмем новост.</string>
     <string name="loading">Учитавам…</string>
     <string name="error_loading_timed_count_id">ИД временског бројања је нула!</string>

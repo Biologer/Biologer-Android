@@ -534,6 +534,7 @@ Upotreba takvih fotografija je ograničena na Administratore baze podataka, taks
     <string name="no_internet_connection">Nijeste povezani na internet.</string>
     <string name="file_creation_failed">Ne mogu da napravim datoteku za izvoz CSV podataka.</string>
     <string name="no_announcement_locally">Novost nije dostupna u vašoj lokalnoj bazi podataka.</string>
+    <string name="no_announcement_yet">Još nema novosti!</string>
     <string name="failed_to_download_announcement">Ne mogu da preuzmem novost.</string>
     <string name="loading">Učitavam…</string>
     <string name="error_loading_timed_count_id">ID vremenskog brojanja je nula!</string>

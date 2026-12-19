@@ -504,6 +504,7 @@
     <string name="no_internet_connection">Не сте поврзани на интернет.</string>
     <string name="file_creation_failed">Не можам да креирам датотека за извоз на CSV податоци.</string>
     <string name="no_announcement_locally">Соопштението не е достапно во вашата локална база на податоци.</string>
+    <string name="no_announcement_yet">Сè уште нема соопштенија!</string>
     <string name="failed_to_download_announcement">Не можам да го преземам соопштението.</string>
     <string name="loading">Вчитувам…</string>
     <string name="error_loading_timed_count_id">ИД на временското броење е нула!</string>
