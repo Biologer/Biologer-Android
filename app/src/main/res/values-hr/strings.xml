@@ -194,6 +194,8 @@
     <string name="species_groups">Odaberite skupine vrsta</string>
     <string name="species_groups_desc">Odabirom samo pojedinih skupina (npr. ptice, leptiri, biljke) lakše ćete pronaći vrste za unos. Druge vrste neće se prikazivati u padajućem izborniku.</string>
     <string name="groups_of_taxa">Dostupne skupine taksona</string>
+    <string name="select_all_groups">Označi sve</string>
+    <string name="deselect_all_groups">Poništi sve</string>
     <string name="license_image_30">Zadržite autorstvo i dijelite na mreži s vodenim žigom</string>
     <string name="license_image_10">Dijelite slike otvoreno (CC BY-SA)</string>
     <string name="license_image_20">Dijeljenje slika bez komercijalne uporabe (CC BY-NC-SA)</string>

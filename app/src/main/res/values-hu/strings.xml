@@ -184,6 +184,8 @@
     <string name="species_groups">Válassza ki a fajcsoportokat</string>
     <string name="species_groups_desc">Csak bizonyos csoportok (pl. madarak, lepkék vagy növények) kiválasztásával könnyebb lesz fajokat találni az adatbevitelhez. Más fajok nem jelennek meg a legördülő menüben.</string>
     <string name="groups_of_taxa">Elérhető fajcsoportok</string>
+    <string name="select_all_groups">Összes kijelölése</string>
+    <string name="deselect_all_groups">Kijelölés törlése</string>
     <string name="license_image_30">Tartsa meg a szerzőséget és ossza meg online vízjellel</string>
     <string name="license_image_10">Ossza meg a képeket ingyen (CC-BY-SA)</string>
     <string name="license_image_20">Ossza meg a képeket nem kereskedelmi célra (CC-BY-SA-NC)</string>

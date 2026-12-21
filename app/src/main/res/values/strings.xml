@@ -176,6 +176,8 @@
     <string name="species_groups">Choose species groups</string>
     <string name="species_groups_desc">By selecting only certain groups (i.e. birds, butterflies or plants) it will be easier to find species for data entry. Other species will not pop up in the drop down menu.</string>
     <string name="groups_of_taxa">Available groups of species</string>
+    <string name="select_all_groups">Select all</string>
+    <string name="deselect_all_groups">Deselect all</string>
     <string name="license_image_30">Keep authorship and share online with watermark</string>
     <string name="license_image_10">Share images for free (CC-BY-SA)</string>
     <string name="license_image_20">Share images as noncommercial (CC-BY-SA-NC)</string>

@@ -176,6 +176,8 @@
     <string name="species_groups">Izbor grupe vrsta za unos</string>
     <string name="species_groups_desc">Izborom određenih grupa (npr. ptica, leptira ili biljaka) bit će vam lakše da pronađete vrstu prilikom unosa. Ostale vrste se neće pojaviti u padajućoj listi.</string>
     <string name="groups_of_taxa">Dostupne grupe vrsta</string>
+    <string name="select_all_groups">Označi sve</string>
+    <string name="deselect_all_groups">Poništi sve</string>
     <string name="license_image_30">Zadrži autorstvo i dijeli sa vodenim žigom</string>
     <string name="license_image_10">Dijeli slobodno (CC-BY-SA)</string>
     <string name="license_image_20">Dijeli slike nekomercijalno (CC-BY-SA-NC)</string>

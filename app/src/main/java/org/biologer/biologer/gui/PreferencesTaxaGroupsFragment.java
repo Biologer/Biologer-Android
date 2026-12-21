@@ -12,6 +12,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.preference.CheckBoxPreference;
+import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceScreen;
@@ -88,8 +89,10 @@ public class PreferencesTaxaGroupsFragment extends PreferenceFragmentCompat {
         preferenceCategory.setIconSpaceReserved(false);
         preferenceScreen.addPreference(preferenceCategory);
 
+        addSelectAllDeselectAll();
+
         if (InternetConnection.downloadEnabled(getContext())) {
-            // Fetch taxa groups from server and than populate the Preferences
+            // Fetch taxa groups from server and then populate the Preferences
             Context context = getContext();
             if (context != null && InternetConnection.isConnected(context)) {
                 final Intent getTaxaGroups = new Intent(context, GetTaxaGroups.class);
@@ -99,6 +102,49 @@ public class PreferencesTaxaGroupsFragment extends PreferenceFragmentCompat {
             // Just populate the preferences from the local SQL
             getItemsAndPopulate();
         }
+    }
+
+    /**
+     * Adds "Select all" and "Deselect all" shortcuts above the taxa groups list.
+     * Both simply toggle all group checkboxes; CheckBoxPreference persists
+     * the new state to SharedPreferences automatically.
+     */
+    private void addSelectAllDeselectAll() {
+        Context context = getContext();
+        if (context == null) {
+            Log.e(TAG, "No context available for populating preferences.");
+            return;
+        }
+
+        Preference selectAll = new Preference(context);
+        selectAll.setKey("select_all_groups");
+        selectAll.setTitle(R.string.select_all_groups);
+        selectAll.setIconSpaceReserved(false);
+        selectAll.setOnPreferenceClickListener(preference -> {
+            Log.d(TAG, "Select all groups clicked.");
+            for (CheckBoxPreference checkBox : checkBoxes) {
+                if (checkBox != null) {
+                    checkBox.setChecked(true);
+                }
+            }
+            return true;
+        });
+        preferenceScreen.addPreference(selectAll);
+
+        Preference deselectAll = new Preference(context);
+        deselectAll.setKey("deselect_all_groups");
+        deselectAll.setTitle(R.string.deselect_all_groups);
+        deselectAll.setIconSpaceReserved(false);
+        deselectAll.setOnPreferenceClickListener(preference -> {
+            Log.d(TAG, "Deselect all groups clicked.");
+            for (CheckBoxPreference checkBox : checkBoxes) {
+                if (checkBox != null) {
+                    checkBox.setChecked(false);
+                }
+            }
+            return true;
+        });
+        preferenceScreen.addPreference(deselectAll);
     }
 
     private void getItemsAndPopulate() {

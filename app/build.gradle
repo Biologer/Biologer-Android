@@ -15,8 +15,8 @@ android {
         applicationId "org.biologer.biologer"
         minSdk 24
         targetSdk 37
-        versionCode 260
-        versionName '5.2.10'
+        versionCode 263
+        versionName '5.2.13'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
 
@@ -86,7 +86,7 @@ dependencies {
     implementation 'androidx.appcompat:appcompat:1.8.0'
     implementation "androidx.drawerlayout:drawerlayout:1.2.0"
     implementation "androidx.exifinterface:exifinterface:1.4.2"
-    implementation "androidx.activity:activity-ktx:1.13.0"
+    implementation "androidx.activity:activity-ktx:1.13.1"
     implementation "androidx.core:core-ktx:1.20.0"
     implementation 'androidx.legacy:legacy-support-v4:1.0.0'
     implementation 'androidx.core:core:1.20.0'

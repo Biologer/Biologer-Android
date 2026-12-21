@@ -194,6 +194,8 @@
     <string name="species_groups">Избор групе врста за унос</string>
     <string name="species_groups_desc">Избором одређених група (нпр. птица, лептира или биљака) биће вам лакше да пронађете врсту приликом уноса. Остале врсте се неће појавити у падајућој листи.</string>
     <string name="groups_of_taxa">Доступне групе врста</string>
+    <string name="select_all_groups">Означи све</string>
+    <string name="deselect_all_groups">Поништи све</string>
     <string name="license_image_30">Задржи ауторство и дели са воденим жигом</string>
     <string name="license_image_10">Дели слободно (CC-BY-SA)</string>
     <string name="license_image_20">Дели слике некомерцијално (CC-BY-SA-NC)</string>

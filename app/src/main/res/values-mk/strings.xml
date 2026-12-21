@@ -185,6 +185,8 @@
     <string name="species_groups">Групи на видови</string>
     <string name="species_groups_desc">Со избирање само одредени групи (на пр. птици, пеперутки или растенија) ќе биде полесно да се најдат видови за внесување податоци. Другите видови нема да се појавуваат во паѓачкото мени.</string>
     <string name="groups_of_taxa">Достапни групи на видови</string>
+    <string name="select_all_groups">Означи сè</string>
+    <string name="deselect_all_groups">Поништи сè</string>
     <string name="license_image_30">Задржи авторство и сподели онлајн со воден жиг</string>
     <string name="license_image_10">Сподели слики слободно (CC-BY-SA)</string>
     <string name="license_image_20">Сподели слики како некомерцијални (CC-BY-SA-NC)</string>
