@@ -1,10 +1,14 @@
-<LinearLayout
+<ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    tools:context="org.biologer.biologer.gui.ActivityTimedCount"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
 
     <TextView
         android:layout_width="wrap_content"
@@ -59,6 +63,8 @@
             android:background="@null"
             android:importantForAutofill="no"
             android:textSize="20sp"
+            android:maxLines="1"
+            android:ellipsize="end"
             android:textColor="?android:attr/textColorPrimary"
             android:textColorHint="?android:attr/textColorHint"
             android:hint="@string/empty"
@@ -101,6 +107,8 @@
             android:layout_gravity="center_vertical"
             android:gravity="end"
             android:textSize="20sp"
+            android:maxLines="1"
+            android:ellipsize="end"
             android:background="@null"
             android:importantForAutofill="no"
             android:textColor="?android:attr/textColorPrimary"
@@ -145,6 +153,8 @@
             android:layout_gravity="center_vertical"
             android:gravity="end"
             android:textSize="20sp"
+            android:maxLines="1"
+            android:ellipsize="end"
             android:background="@null"
             android:importantForAutofill="no"
             android:textColor="?android:attr/textColorPrimary"
@@ -176,13 +186,13 @@
             android:layout_gravity="center_vertical"
             android:layout_weight="1" />
         <Spinner
-            android:layout_width="100dp"
+            android:layout_width="120dp"
             android:layout_height="wrap_content"
             android:id="@+id/spinnerWindDirection"
             android:layout_gravity="center_vertical"
+            android:layout_marginEnd="16dp"
             android:background="@null"
-            android:spinnerMode="dropdown"
-            android:gravity="end" />
+            android:spinnerMode="dropdown" />
     </LinearLayout>
 
     <LinearLayout
@@ -212,6 +222,8 @@
             android:layout_gravity="center_vertical"
             android:gravity="end"
             android:textSize="20sp"
+            android:maxLines="1"
+            android:ellipsize="end"
             android:background="@null"
             android:importantForAutofill="no"
             android:textColor="?android:attr/textColorPrimary"
@@ -256,6 +268,8 @@
             android:layout_gravity="center_vertical"
             android:gravity="end"
             android:textSize="20sp"
+            android:maxLines="1"
+            android:ellipsize="end"
             android:background="@null"
             android:importantForAutofill="no"
             android:textColor="?android:attr/textColorPrimary"
@@ -322,4 +336,6 @@
         android:drawablePadding="16dp"
         android:inputType="text" />
 
-</LinearLayout>
+    </LinearLayout>
+
+</ScrollView>

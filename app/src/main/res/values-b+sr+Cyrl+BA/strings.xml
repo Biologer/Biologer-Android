@@ -480,7 +480,7 @@
     <string name="other_data_desc">Овдје можете унијети тип станишта и додатне коментаре о бројању.</string>
     <string name="weather_data">Временски подаци</string>
     <string name="weather_data_desc">Временски подаци су преузети са OpenWeather-а. Овдје их можете прегледати и направити исправке ако је потребно.</string>
-    <string name="empty">празно</string>
+    <string name="empty"></string>
     <string name="fill_additional_data">Додирните да попуните податке</string>
     <string name="can_not_edit_species_with_custom_names">Није могуће уређивати врсте са прилагођеним називима! Покушајте користити врсте са листе.</string>
     <string name="at_time">у</string>

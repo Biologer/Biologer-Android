@@ -476,7 +476,7 @@
     <string name="other_data_desc">Ovdje možete unijeti tip staništa i dodatne komentare o brojanju.</string>
     <string name="weather_data">Vremenski podaci</string>
     <string name="weather_data_desc">Vremenski podaci su preuzeti sa OpenWeather-a. Ovdje ih možete pregledati i napraviti ispravke ako je potrebno.</string>
-    <string name="empty">prazno</string>
+    <string name="empty"></string>
     <string name="fill_additional_data">Dodirnite da popunite podatke</string>
     <string name="can_not_edit_species_with_custom_names">Nije moguće uređivati vrste sa prilagođenim nazivima! Pokušajte koristiti vrste sa liste.</string>
     <string name="at_time">u</string>

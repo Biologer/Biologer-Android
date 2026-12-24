@@ -25,9 +25,13 @@ import org.biologer.biologer.helpers.WeatherValidator;
 import org.biologer.biologer.viewmodels.TimedCountViewModel;
 import org.biologer.biologer.databinding.FragmentTimedCountAdditionalDataBinding;
 
+import java.util.HashMap;
+import java.util.Map;
+
 public class FragmentTimedCountAdditionalData extends Fragment {
     private static final String TAG = "Biologer.TimedCountFr";
     private FragmentTimedCountAdditionalDataBinding binding;
+    private final Map<EditText, Integer> defaultTextColors = new HashMap<>();
     TimedCountViewModel viewModel;
 
     @Override
@@ -40,6 +44,13 @@ public class FragmentTimedCountAdditionalData extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        // Capture the text colors the theme actually applied to each field,
+        // so they can be restored after an error is cleared. The theme's
+        // textColorPrimary is a ColorStateList resource, so it cannot be
+        // resolved reliably with TypedValue.data (which yields the resource
+        // ID instead of the color).
+        captureDefaultTextColors();
+
         setupTemperatureField();
         setupCloudinessField();
         setupWindSpeedField();
@@ -50,10 +61,21 @@ public class FragmentTimedCountAdditionalData extends Fragment {
         setupCommentField();
     }
 
+    private void captureDefaultTextColors() {
+        defaultTextColors.put(binding.editTextTemperature, binding.editTextTemperature.getCurrentTextColor());
+        defaultTextColors.put(binding.editTextCloudiness, binding.editTextCloudiness.getCurrentTextColor());
+        defaultTextColors.put(binding.editTextWindSpeed, binding.editTextWindSpeed.getCurrentTextColor());
+        defaultTextColors.put(binding.edittextPressure, binding.edittextPressure.getCurrentTextColor());
+        defaultTextColors.put(binding.editTextHumidity, binding.editTextHumidity.getCurrentTextColor());
+    }
+
     // ---- Temperature ----
 
     private void setupTemperatureField() {
-        binding.editTextTemperature.setText(String.valueOf(viewModel.getTemperatureData().getValue()));
+        Double temperature = viewModel.getTemperatureData().getValue();
+        if (temperature != null) {
+            binding.editTextTemperature.setText(String.valueOf(temperature));
+        }
         binding.editTextTemperature.addTextChangedListener(new SimpleTextWatcher() {
             @Override
             public void afterTextChanged(Editable s) {
@@ -293,7 +315,10 @@ public class FragmentTimedCountAdditionalData extends Fragment {
      */
     private void clearFieldError(EditText editText) {
         editText.setHintTextColor(defaultHintColor());
-        editText.setTextColor(defaultTextColor());
+        Integer defaultColor = defaultTextColors.get(editText);
+        if (defaultColor != null) {
+            editText.setTextColor(defaultColor);
+        }
         // Restore the original hint based on the field's tag or default
         editText.setHint(R.string.empty);
     }
@@ -301,19 +326,6 @@ public class FragmentTimedCountAdditionalData extends Fragment {
     private int defaultHintColor() {
         // Use a neutral gray for hints
         return Color.parseColor("#808080");
-    }
-
-    private int defaultTextColor() {
-        // Use the default text color from the theme
-        int textColor = 0;
-        try {
-            android.util.TypedValue typedValue = new android.util.TypedValue();
-            requireContext().getTheme().resolveAttribute(android.R.attr.textColorPrimary, typedValue, true);
-            textColor = typedValue.data;
-        } catch (Exception e) {
-            textColor = Color.BLACK;
-        }
-        return textColor;
     }
 
     @Override

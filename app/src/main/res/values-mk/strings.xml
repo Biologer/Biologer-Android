@@ -485,7 +485,7 @@
     <string name="other_data_desc">Овде може да внесете тип на хабитат и дополнителни коментари за броењето.</string>
     <string name="weather_data">Временски податоци</string>
     <string name="weather_data_desc">Временските податоци се преземени од OpenWeather. Може да ги проверите овде и да направите корекции доколку е потребно.</string>
-    <string name="empty">празно</string>
+    <string name="empty"></string>
     <string name="fill_additional_data">Допрете за да ги пополните податоците</string>
     <string name="can_not_edit_species_with_custom_names">Не може да се уредуваат видови со прилагодени имиња! Обидете се да користите видови од листата.</string>
     <string name="at_time">во</string>

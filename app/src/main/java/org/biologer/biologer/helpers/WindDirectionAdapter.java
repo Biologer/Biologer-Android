@@ -72,9 +72,13 @@ public class WindDirectionAdapter extends BaseAdapter {
             textView = new TextView(context);
             textView.setTextSize(18);
             textView.setGravity(android.view.Gravity.END | android.view.Gravity.CENTER_VERTICAL);
-            int paddingH = (int) (8 * context.getResources().getDisplayMetrics().density);
+            textView.setMaxLines(1);
+            textView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            int paddingStart = (int) (8 * context.getResources().getDisplayMetrics().density);
             int paddingV = (int) (4 * context.getResources().getDisplayMetrics().density);
-            textView.setPadding(paddingH, paddingV, paddingH, paddingV);
+            // No end padding: the spinner already has a 16dp end margin in the
+            // layout, so the selected text aligns with the other rows' content.
+            textView.setPadding(paddingStart, paddingV, 0, paddingV);
         } else {
             textView = (TextView) convertView;
         }

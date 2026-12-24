@@ -484,7 +484,7 @@
     <string name="other_data_desc">Itt adhatja meg az élőhely típusát és további megjegyzéseket a számlálással kapcsolatban.</string>
     <string name="weather_data">Időjárási adatok</string>
     <string name="weather_data_desc">Az időjárási adatok az OpenWeather-től származnak. Itt áttekintheti őket, és szükség esetén javításokat végezhet.</string>
-    <string name="empty">üres</string>
+    <string name="empty"></string>
     <string name="fill_additional_data">Érintse meg az adatok kitöltéséhez</string>
     <string name="can_not_edit_species_with_custom_names">Nem szerkeszthető a faj egyedi nevekkel! Próbálja meg a fajt a listából használni.</string>
     <string name="at_time">ekkor:</string>

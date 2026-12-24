@@ -476,7 +476,7 @@
     <string name="other_data_desc">Here you can enter the habitat type and additional comments about the count.</string>
     <string name="weather_data">Weather data</string>
     <string name="weather_data_desc">Weather data is taken from OpenWeather. You can review them here and make corrections if necessary.</string>
-    <string name="empty">empty</string>
+    <string name="empty"></string>
     <string name="fill_additional_data">Tap to fill the data</string>
     <string name="can_not_edit_species_with_custom_names">Can not edit species with custom names! Try to use species from the list.</string>
     <string name="at_time">at</string>
@@ -537,8 +537,8 @@
     <string name="error_temperature_range">Temperature must be between -90°C and 60°C</string>
     <string name="error_wind_direction_invalid">Invalid wind direction selected. Please choose from the dropdown.</string>
     <string name="error_wind_speed_range">Wind speed must be between 0 and 12 (Beaufort scale)</string>
-    <string name="error_humidity_range">Humidity must be between 0 and 100%%</string>
-    <string name="error_cloud_cover_range">Cloud cover must be between 0 and 100%%</string>
+    <string name="error_humidity_range">Humidity must be between 0 and 100%</string>
+    <string name="error_cloud_cover_range">Cloud cover must be between 0 and 100%</string>
     <string name="error_atmospheric_pressure_min">Atmospheric pressure must be 0 or greater</string>
     <string name="error_count_duration_min">Count duration must be 0 or greater</string>
 

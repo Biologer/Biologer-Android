@@ -515,7 +515,7 @@ Upotreba takvih fotografija je ograničena na Administratore baze podataka, taks
     <string name="other_data_desc">Ovdje možete unijeti tip staništa i dodatne komentare uz vremensko brojanje.</string>
     <string name="weather_data">Vremenske prilike</string>
     <string name="weather_data_desc">Podaci o vremenu su preuzeti sa stranice OpenWeather. Ovdje ih možete provjeriti i korigovati ukoliko je potrebno.</string>
-    <string name="empty">prazno</string>
+    <string name="empty"></string>
     <string name="fill_additional_data">Dodirnite za izmjenu</string>
     <string name="can_not_edit_species_with_custom_names">Ne mogu da uredim vrste sa proizvoljnim imenima! Probajte da izaberete vrstu sa spiska.</string>
     <string name="at_time">u</string>
