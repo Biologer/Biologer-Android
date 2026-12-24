@@ -214,6 +214,9 @@
     <string name="download">Download</string>
     <string name="serbian_flag">Serbian flag</string>
     <string name="biologer_org_url">https://biologer.org</string>
+    <string name="textAbout3">Thank you for contributing! Every observation you record is checked by our editors and used for science and nature conservation. Your data remains yours and is shared under the license you choose.</string>
+    <string name="textAbout4">Find out more about the Biologer project, team and community at: </string>
+    <string name="info_biologer_org_url">https://info.biologer.org</string>
     <string name="flag_image">Flag image</string>
     <string name="export_licence_10">CC BY-SA 4.0</string>
     <string name="export_licence_20">CC BY-SA-NC 4.0</string>

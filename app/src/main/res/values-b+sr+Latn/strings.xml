@@ -232,6 +232,9 @@
     <string name="download">Preuzmi</string>
     <string name="serbian_flag">Srpska zastava</string>
     <string name="biologer_org_url">https://biologer.org</string>
+    <string name="textAbout3">"Hvala vam na doprinosu! Naši urednici će proveriti svaki unos koji zabeležite, a podaci će biti korišćeni za nauku i zaštitu prirode. Podaci ostaju i dalje vaši i dele se pod licencom koju izaberete."</string>
+    <string name="textAbout4">"Saznajte više o Biologer projektu, timu i zajednici na: "</string>
+    <string name="info_biologer_org_url">https://info.biologer.org/sr_latin</string>
     <string name="flag_image">Slika sa zastavom</string>
     <string name="export_licence_10">CC BY-SA 4.0</string>
     <string name="export_licence_20">CC BY-SA-NC 4.0</string>
@@ -454,6 +457,8 @@
     <string name="duration">Trajanje:</string>
     <string name="channel_location">Praćenje lokacije</string>
     <string name="channel_location_description">Prikazuje obaveštenje dok prikuplja lokaciju tokom brojanja vrsta.</string>
+    <string name="gps_quality_warning_notification">Slab GPS signal – snimljena ruta može biti netačna.</string>
+    <string name="gps_quality_warning_message">GPS preciznost je bila lošija od 50 m duže od 2 minuta. Snimljena ruta može biti netačna zbog slabog GPS signala, starijeg hardvera uređaja ili oblačnosti/krošanja drveća.</string>
     <string name="timed_count_finished">Vremensko brojanje je završeno! Sada možete da proverite, uredite ili sačuvate vaše podatke.</string>
     <string name="error_fetching_user_data">Ne mogu da dobijem podatke o korisniku: podaci su prazni.</string>
     <string name="error_fetching_user_data1">Ne mogu da dobijem podatke o korisniku: odgovor je prazan.</string>
@@ -562,12 +567,12 @@
 
     <!-- Wind direction labels -->
     <string name="wind_direction_empty">—</string>
-    <string name="wind_n">Sever</string>
-    <string name="wind_ne">Severoistok</string>
-    <string name="wind_e">Istok</string>
-    <string name="wind_se">Jugoistok</string>
-    <string name="wind_s">Jug</string>
-    <string name="wind_sw">Jugozapad</string>
-    <string name="wind_w">Zapad</string>
-    <string name="wind_nw">Severozapad</string>
+    <string name="wind_n">sever</string>
+    <string name="wind_ne">severoistok</string>
+    <string name="wind_e">istok</string>
+    <string name="wind_se">jugoistok</string>
+    <string name="wind_s">jug</string>
+    <string name="wind_sw">jugozapad</string>
+    <string name="wind_w">zapad</string>
+    <string name="wind_nw">severozapad</string>
 </resources>

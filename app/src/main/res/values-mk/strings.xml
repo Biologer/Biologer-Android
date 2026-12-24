@@ -223,6 +223,8 @@
     <string name="download">Преземи</string>
     <string name="serbian_flag">Српско знаме</string>
     <string name="biologer_org_url">https://biologer.org</string>
+    <string name="textAbout3">Ви благодариме за Вашиот придонес! Секое забележување што го снимите го проверуваат нашите уредници, а податоците се користат за наука и заштита на природата. Вашите податоци остануваат Ваши и се споделуваат под лиценцата што ја избере.</string>
+    <string name="textAbout4">Дознајте повеќе за Биологер проектот, тимот и заедницата на:</string>
     <string name="flag_image">Слика на знаме</string>
     <string name="export_licence_10">CC BY-SA 4.0</string>
     <string name="export_licence_20">CC BY-SA-NC 4.0</string>
@@ -445,6 +447,8 @@
     <string name="duration">Времетраење:</string>
     <string name="channel_location">Следење локација</string>
     <string name="channel_location_description">Прикажи известување додека се добива локација за броење видови.</string>
+    <string name="gps_quality_warning_notification">Слаб GPS сигнал – сниманата рута може да биде неточна.</string>
+    <string name="gps_quality_warning_message">GPS прецизноста беше лоша од 50 м повеќе од 2 минути. Сниманата рута може да биде неточна поради слаб GPS сигнал, постар хардвер на уредот или облачност/лон на дрвјата.</string>
     <string name="timed_count_finished">Временското броење заврши! Може да ги прегледате, уредите и зачувате вашите податоци.</string>
     <string name="error_fetching_user_data">Не може да се добијат кориснички податоци: податоците се нула.</string>
     <string name="error_fetching_user_data1">Не може да се добијат кориснички податоци: одговорот е нула.</string>

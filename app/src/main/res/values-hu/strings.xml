@@ -222,6 +222,8 @@
     <string name="download">Letöltés</string>
     <string name="serbian_flag">Szerb zászló</string>
     <string name="biologer_org_url">https://biologer.org</string>
+    <string name="textAbout3">Köszönjük a közreműködést! Minden megfigyelésedet ellenőrzik a szerkesztőink, és a tudomány s a természetvédelem szolgálatába állítjuk. Az adataid a tieid maradnak, és az általad kiválasztott licenc alatt osztjuk meg.</string>
+    <string name="textAbout4">Tudd meg többet a Biologer projektrol, a csapatrol és a közösségről a következő oldalon:</string>
     <string name="flag_image">Zászló kép</string>
     <string name="export_licence_10">CC BY-SA 4.0</string>
     <string name="export_licence_20">CC BY-SA-NC 4.0</string>
@@ -444,6 +446,8 @@
     <string name="duration">Időtartam:</string>
     <string name="channel_location">Helymeghatározás követése</string>
     <string name="channel_location_description">Értesítés megjelenítése a helymeghatározás megszerzése közben a fajok számlálásához.</string>
+    <string name="gps_quality_warning_notification">Gyenge GPS-jel – a rögzített útvonal pontatlan lehet.</string>
+    <string name="gps_quality_warning_message">A GPS-pontosság több mint 2 percig 50 méternél rosszabb volt. A rögzített útvonal pontatlan lehet a gyenge GPS-jel, a régebbi eszköz hardverje vagy a felhőzet/fák takarása miatt.</string>
     <string name="timed_count_finished">Időzített számlálás befejeződött! Ellenőrizheti, szerkesztheti és mentheti az adatait.</string>
     <string name="error_fetching_user_data">Nem sikerült lekérni a felhasználói adatokat: az adat null.</string>
     <string name="error_fetching_user_data1">Nem sikerült lekérni a felhasználói adatokat: a válasz null.</string>

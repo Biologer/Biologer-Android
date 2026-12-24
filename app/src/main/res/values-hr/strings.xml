@@ -232,6 +232,9 @@
     <string name="download">Preuzmi</string>
     <string name="serbian_flag">Srpska zastava</string>
     <string name="biologer_org_url">https://biologer.org</string>
+    <string name="textAbout3">Hvala na doprinosu! Svako zapažanje koje zabilježite provjeravaju naši urednici, a podaci se koriste za znanost i zaštitu prirode. Vaši podaci ostaju vaši i dijele se pod licencom koju odaberete.</string>
+    <string name="textAbout4">Saznajte više o Biologer projektu, timu i zajednici na: </string>
+    <string name="info_biologer_org_url">https://info.biologer.org/hr</string>
     <string name="flag_image">Slika zastave</string>
     <string name="export_licence_10">CC BY-SA 4.0</string>
     <string name="export_licence_20">CC BY-NC-SA 4.0</string>
@@ -454,6 +457,8 @@
     <string name="duration">Trajanje:</string>
     <string name="channel_location">Praćenje lokacije</string>
     <string name="channel_location_description">Prikazuje obavijest tijekom dohvaćanja lokacije za brojanja.</string>
+    <string name="gps_quality_warning_notification">Slab GPS signal – snimljena ruta može biti netočna.</string>
+    <string name="gps_quality_warning_message">GPS točnost je bila gora od 50 m duže od 2 minute. Snimljena ruta može biti netočna zbog slabog GPS signala, starijeg hardvera uređaja ili oblačnosti/krošnje drveća.</string>
     <string name="timed_count_finished">Brojanje je završeno! Sada možete provjeriti, urediti i spremiti podatke.</string>
     <string name="error_fetching_user_data">Nije moguće dohvatiti korisničke podatke: data je null.</string>
     <string name="error_fetching_user_data1">Nije moguće dohvatiti korisničke podatke: response je null.</string>
