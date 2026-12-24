@@ -222,6 +222,11 @@
     <string name="serbian_flag">Српско знаме</string>
     <string name="textAbout3">Ви благодариме за Вашиот придонес! Секое забележување што го снимите го проверуваат нашите уредници, а податоците се користат за наука и заштита на природата. Вашите податоци остануваат Ваши и се споделуваат под лиценцата што ја избере.</string>
     <string name="textAbout4">Дознајте повеќе за Биологер проектот, тимот и заедницата на:</string>
+    <string name="photo_location_prompt">Фотографијата што ја избравте е снимена на друга локација од вашата моментовна позиција. Дали сакате да ја користите локацијата од фотографијата за ова забележување?</string>
+    <string name="photo_date_prompt">Фотографијата што ја избравте е снимена во друго време од датумот на забележувањето. Дали сакате да ги користите датумот и времето од фотографијата?</string>
+    <string name="always_use_photo_data">Секогаш</string>
+    <string name="use_photo_data">Користи податоци од фотографијата</string>
+    <string name="keep_current_data">Задржи ги сегашните податоци</string>
     <string name="flag_image">Слика на знаме</string>
     <string name="export_licence_10">CC BY-SA 4.0</string>
     <string name="export_licence_20">CC BY-SA-NC 4.0</string>

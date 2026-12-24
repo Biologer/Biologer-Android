@@ -221,6 +221,11 @@
     <string name="serbian_flag">Szerb zászló</string>
     <string name="textAbout3">Köszönjük a közreműködést! Minden megfigyelésedet ellenőrzik a szerkesztőink, és a tudomány s a természetvédelem szolgálatába állítjuk. Az adataid a tieid maradnak, és az általad kiválasztott licenc alatt osztjuk meg.</string>
     <string name="textAbout4">Tudd meg többet a Biologer projektrol, a csapatrol és a közösségről a következő oldalon:</string>
+    <string name="photo_location_prompt">A kiválasztott fénykép más helyen készült, mint a jelenlegi pozíciód. Szeretnéd a fénykép helyét használni ehhez a megfigyeléshez?</string>
+    <string name="photo_date_prompt">A kiválasztott fénykép más időpontban készült, mint a megfigyelés dátuma. Szeretnéd a fénykép dátumát és időpontját használni?</string>
+    <string name="always_use_photo_data">Mindig</string>
+    <string name="use_photo_data">Fénykép adatainak használata</string>
+    <string name="keep_current_data">Jelenlegi adatok megtartása</string>
     <string name="flag_image">Zászló kép</string>
     <string name="export_licence_10">CC BY-SA 4.0</string>
     <string name="export_licence_20">CC BY-SA-NC 4.0</string>

@@ -232,6 +232,11 @@
     <string name="textAbout3">"Хвала вам на доприносу! Наши уредници ће проверити сваки унос који забележите, а подаци ће бити коришћени за науку и заштиту природе. Подаци остају и даље ваши и деле се под лиценцом коју изаберете."</string>
     <string name="textAbout4">"Сазнајте више о Биологер пројекту, тиму и заједници на: "</string>
     <string name="info_biologer_org_url">https://info.biologer.org/sr</string>
+    <string name="photo_location_prompt">"Фотографија коју сте изабрали је снимљена на другој локацији од ваше тренутне позиције. Да ли желите да користите локацију са фотографије за ово опажање?"</string>
+    <string name="photo_date_prompt">"Фотографија коју сте изабрали је снимљена у друго време од датума опажања. Да ли желите да користите датум и време са фотографије?"</string>
+    <string name="always_use_photo_data">"Увек ради ово"</string>
+    <string name="use_photo_data">"Користи податке са фотографије"</string>
+    <string name="keep_current_data">"Задржи тренутне податке"</string>
     <string name="flag_image">Слика са заставом</string>
     <string name="export_licence_10">CC BY-SA 4.0</string>
     <string name="export_licence_20">CC BY-SA-NC 4.0</string>

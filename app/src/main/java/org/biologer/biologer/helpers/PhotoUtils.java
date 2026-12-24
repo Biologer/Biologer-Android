@@ -1,11 +1,13 @@
 package org.biologer.biologer.helpers;
 
 import android.content.Context;
+import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
+import android.provider.MediaStore;
 import android.util.Log;
 
 import androidx.exifinterface.media.ExifInterface;
@@ -20,6 +22,7 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.text.SimpleDateFormat;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
 import java.util.UUID;
@@ -192,6 +195,141 @@ public class PhotoUtils {
             ExifInterface.TAG_COLOR_SPACE,
             ExifInterface.TAG_ARTIST
     };
+
+    // ---- Location and date extraction from picked photos ----
+    //
+    // The system photo picker (PickVisualMedia) strips GPS location data from
+    // picked photos for privacy reasons (Google issue 243294058, marked as
+    // won't fix), so the EXIF tags are often missing even when the original
+    // photo contains them. As a workaround we (1) require the
+    // ACCESS_MEDIA_LOCATION permission and (2) fall back to a MediaStore
+    // query, which returns the unredacted location when the permission is
+    // granted. This is the same approach used by other affected apps.
+
+    /**
+     * Extracts GPS coordinates from EXIF data.
+     * Returns a two-element array {latitude, longitude}, or null when the
+     * photo has no (readable) GPS tags - e.g. when the system photo picker
+     * has redacted the location.
+     */
+    public static double[] getGpsCoordinates(ExifInterface exif) {
+        if (exif == null) {
+            return null;
+        }
+        String latRef = exif.getAttribute(ExifInterface.TAG_GPS_LATITUDE_REF);
+        String lngRef = exif.getAttribute(ExifInterface.TAG_GPS_LONGITUDE_REF);
+        String latRational = exif.getAttribute(ExifInterface.TAG_GPS_LATITUDE);
+        String lngRational = exif.getAttribute(ExifInterface.TAG_GPS_LONGITUDE);
+        if (latRational == null || lngRational == null
+                || latRef == null || lngRef == null) {
+            return null;
+        }
+        try {
+            double latitude = convertGpsRatio(latRational);
+            if ("S".equalsIgnoreCase(latRef.trim())) {
+                latitude = -latitude;
+            }
+            double longitude = convertGpsRatio(lngRational);
+            if ("W".equalsIgnoreCase(lngRef.trim())) {
+                longitude = -longitude;
+            }
+            return new double[]{latitude, longitude};
+        } catch (Exception e) {
+            Log.e(TAG, "Could not parse GPS coordinates from EXIF data: " + e.getMessage());
+            return null;
+        }
+    }
+
+    private static double convertGpsRatio(String ratio) {
+        String[] parts = ratio.split(",");
+        if (parts.length != 3) {
+            throw new IllegalArgumentException("Invalid GPS ratio: " + ratio);
+        }
+        double degrees = convertGpsRational(parts[0]);
+        double minutes = convertGpsRational(parts[1]);
+        double seconds = convertGpsRational(parts[2]);
+        return degrees + (minutes / 60.0) + (seconds / 3600.0);
+    }
+
+    private static double convertGpsRational(String rational) {
+        String[] parts = rational.split("/");
+        if (parts.length == 2) {
+            double denominator = Double.parseDouble(parts[1]);
+            if (denominator != 0) {
+                return Double.parseDouble(parts[0]) / denominator;
+            }
+        }
+        return Double.parseDouble(rational);
+    }
+
+    /**
+     * Extracts the date and time the photo was taken from EXIF data.
+     * TAG_DATETIME_ORIGINAL is preferred over TAG_DATETIME.
+     * Returns null when the photo has no readable date/time.
+     */
+    public static Calendar getPhotoDateTime(ExifInterface exif) {
+        if (exif == null) {
+            return null;
+        }
+        String dateTime = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL);
+        if (dateTime == null || dateTime.isEmpty()) {
+            dateTime = exif.getAttribute(ExifInterface.TAG_DATETIME);
+        }
+        if (dateTime == null || dateTime.isEmpty()) {
+            return null;
+        }
+        try {
+            SimpleDateFormat format = new SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US);
+            Date date = format.parse(dateTime);
+            if (date == null) {
+                return null;
+            }
+            Calendar calendar = Calendar.getInstance();
+            calendar.setTime(date);
+            return calendar;
+        } catch (Exception e) {
+            Log.e(TAG, "Could not parse EXIF date/time: " + e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Fallback for the system photo picker's GPS stripping regression (Google
+     * issue 243294058): queries MediaStore for the location and capture time
+     * of the picked image. The values are only returned when the app holds
+     * the ACCESS_MEDIA_LOCATION permission; otherwise the columns are null.
+     */
+    public static MediaStoreData getMediaStoreData(Context context, Uri uri) {
+        String[] projection = {
+                MediaStore.Images.ImageColumns.LATITUDE,
+                MediaStore.Images.ImageColumns.LONGITUDE,
+                MediaStore.Images.ImageColumns.DATE_TAKEN
+        };
+        try (Cursor cursor = context.getContentResolver().query(uri, projection, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                Double latitude = cursor.isNull(0) ? null : cursor.getDouble(0);
+                Double longitude = cursor.isNull(1) ? null : cursor.getDouble(1);
+                long dateTaken = cursor.isNull(2) ? 0L : cursor.getLong(2);
+                return new MediaStoreData(latitude, longitude, dateTaken);
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "MediaStore query for picked photo failed: " + e.getMessage());
+        }
+        return null;
+    }
+
+    /** Holds the unredacted location and capture time read from MediaStore. */
+    public static class MediaStoreData {
+        public final Double latitude;
+        public final Double longitude;
+        public final long dateTakenMillis;
+
+        public MediaStoreData(Double latitude, Double longitude, long dateTakenMillis) {
+            this.latitude = latitude;
+            this.longitude = longitude;
+            this.dateTakenMillis = dateTakenMillis;
+        }
+    }
 
     /**
      * Downloads a file from a URL directly to the app's internal storage.

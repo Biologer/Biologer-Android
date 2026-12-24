@@ -23,8 +23,10 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.CheckBox;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
@@ -66,6 +68,7 @@ import org.biologer.biologer.databinding.ActivityObservationBinding;
 import org.biologer.biologer.helpers.DateHelper;
 import org.biologer.biologer.helpers.FileManipulation;
 import org.biologer.biologer.helpers.ObjectBoxHelper;
+import org.biologer.biologer.helpers.PhotoUtils;
 import org.biologer.biologer.workers.PreparePhotosWorker;
 import org.biologer.biologer.helpers.TaxonSearchHelper;
 import org.biologer.biologer.sql.EntryDb;
@@ -88,6 +91,13 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
         SwipeRefreshLayout.OnRefreshListener {
 
     private static final String TAG = "Biologer.Entry";
+    private static final int REQUEST_MEDIA_LOCATION_PERMISSION = 1001;
+    /** A picked photo whose location differs from the entry by more than this is offered to the user (issue #27). */
+    private static final float PHOTO_LOCATION_THRESHOLD_METERS = 50f;
+    /** A picked photo whose capture time differs from the entry date by more than this is offered to the user (issue #30). */
+    private static final long PHOTO_DATE_THRESHOLD_MILLIS = 10 * 60 * 1000L;
+    private static final String PREF_ALWAYS_USE_PHOTO_LOCATION = "always_use_photo_location";
+    private static final String PREF_ALWAYS_USE_PHOTO_DATE = "always_use_photo_date";
     private LocationManager locationManager;
     private LocationListenerCompat locationListener;
     private TaxonSearchHelper taxonSearchHelper;
@@ -771,19 +781,7 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
         } else if (id == R.id.imageViewPhotoFromCamera) {
             takePhoto();
         } else if (id == R.id.imageViewPhotoFromGallery) {
-            int emptySlots = getEmptyImageSlots();
-            if (emptySlots == 1) {
-                // Use the single picker contract
-                pickSingleImage.launch(new PickVisualMediaRequest.Builder()
-                        .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
-                        .build());
-            } else if (emptySlots > 1) {
-                // Use the multiple picker contract
-                pickMultipleImages.launch(new PickVisualMediaRequest.Builder()
-                        .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
-                        .setMaxItems(emptySlots)
-                        .build());
-            }
+            openGalleryPicker();
         }
     }
 
@@ -1247,6 +1245,7 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
             new ActivityResultContracts.PickVisualMedia(), uri -> {
                 if (uri != null) {
                     resizeAndDisplayImage(uri);
+                    handlePickedPhotoData(uri);
                 }
             });
 
@@ -1261,28 +1260,80 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
                                         getString(R.string.limit_photo3), Toast.LENGTH_LONG).show();
                     }
 
+                    double[] photoLocation = null;
+                    Calendar photoDate = null;
                     for (Uri uri : photoPicker) {
                         resizeAndDisplayImage(uri);
 
-                        // TODO get location from image Exif data of the image, issue #27
-                        ExifInterface exifInterface;
-                        try {
-                            exifInterface = getExifData(uri);
-                        } catch (IOException e) {
-                            throw new RuntimeException(e);
+                        // Issues #27/#30: offer the photo's location and date when
+                        // they differ from the entry data. Only the first photo
+                        // carrying each value is considered, so the user is asked
+                        // at most once for location and once for date.
+                        if (photoLocation == null) {
+                            photoLocation = readPhotoLocation(uri);
                         }
-                        Log.i(TAG, "Exif data: " + exifInterface.getAttribute(ExifInterface.TAG_GPS_DATESTAMP) + " (date); " +
-                                exifInterface.getAttribute(ExifInterface.TAG_GPS_TIMESTAMP) + " (time); " +
-                                exifInterface.getAttribute(ExifInterface.TAG_GPS_LATITUDE) + " (lat); " +
-                                exifInterface.getAttribute(ExifInterface.TAG_GPS_LATITUDE_REF) + " (lat_ref); " +
-                                exifInterface.getAttribute(ExifInterface.TAG_GPS_LONGITUDE) + " (long); " +
-                                exifInterface.getAttribute(ExifInterface.TAG_GPS_LONGITUDE_REF) + " (long_ref); " +
-                                exifInterface.getAttribute(ExifInterface.TAG_GPS_PROCESSING_METHOD) + " (processing).");
+                        if (photoDate == null) {
+                            photoDate = readPhotoDate(uri);
+                        }
                     }
+                    promptForPhotoLocation(photoLocation);
+                    promptForPhotoDate(photoDate);
                 } else {
                     Toast.makeText(this, getString(R.string.no_photo_selected), Toast.LENGTH_LONG).show();
                 }
             });
+
+    /**
+     * Opens the system photo picker. The ACCESS_MEDIA_LOCATION permission is
+     * requested first: the system photo picker strips GPS location data from
+     * picked photos for privacy reasons (Google issue 243294058, marked as
+     * won't fix). With the permission granted, the unredacted location can be
+     * read from the picked photo via EXIF or a MediaStore query - the
+     * workaround used by most other affected apps. The picker is launched
+     * even when the permission is denied; photos can still be used, only
+     * their location data may be missing.
+     */
+    private void openGalleryPicker() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_MEDIA_LOCATION)
+                == PackageManager.PERMISSION_GRANTED) {
+            launchGalleryPicker();
+        } else {
+            ActivityCompat.requestPermissions(this,
+                    new String[]{Manifest.permission.ACCESS_MEDIA_LOCATION},
+                    REQUEST_MEDIA_LOCATION_PERMISSION);
+        }
+    }
+
+    private void launchGalleryPicker() {
+        int emptySlots = getEmptyImageSlots();
+        if (emptySlots == 1) {
+            // Use the single picker contract
+            pickSingleImage.launch(new PickVisualMediaRequest.Builder()
+                    .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                    .build());
+        } else if (emptySlots > 1) {
+            // Use the multiple picker contract
+            pickMultipleImages.launch(new PickVisualMediaRequest.Builder()
+                    .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                    .setMaxItems(emptySlots)
+                    .build());
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode,
+                                           @NonNull String[] permissions,
+                                           @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+
+        if (requestCode == REQUEST_MEDIA_LOCATION_PERMISSION) {
+            if (grantResults.length > 0 && grantResults[0] != PackageManager.PERMISSION_GRANTED) {
+                Log.d(TAG, "ACCESS_MEDIA_LOCATION denied; picked photos may not carry location data.");
+            }
+            // Launch the picker in both cases - only the location data is affected.
+            launchGalleryPicker();
+        }
+    }
 
     private ExifInterface getExifData(Uri imageUri) throws IOException {
         ExifInterface exifData = null;
@@ -1292,6 +1343,156 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
             imageStream.close();
         }
         return exifData;
+    }
+
+    /**
+     * Reads the location and date embedded in a picked photo (issue #27/#30)
+     * and offers them to the user when they differ from the entry data.
+     */
+    private void handlePickedPhotoData(Uri uri) {
+        promptForPhotoLocation(readPhotoLocation(uri));
+        promptForPhotoDate(readPhotoDate(uri));
+    }
+
+    /**
+     * Reads the GPS location of a picked photo. First the EXIF data is tried,
+     * then a MediaStore query is used as a fallback, which works around the
+     * system photo picker's GPS stripping (Google issue 243294058) when the
+     * app holds the ACCESS_MEDIA_LOCATION permission.
+     */
+    private double[] readPhotoLocation(Uri uri) {
+        try {
+            double[] coords = PhotoUtils.getGpsCoordinates(getExifData(uri));
+            if (coords != null) {
+                return coords;
+            }
+        } catch (IOException e) {
+            Log.e(TAG, "Could not read EXIF data from picked photo.", e);
+        }
+        PhotoUtils.MediaStoreData mediaStoreData = PhotoUtils.getMediaStoreData(this, uri);
+        if (mediaStoreData != null && mediaStoreData.latitude != null && mediaStoreData.longitude != null) {
+            Log.d(TAG, "Location read from MediaStore fallback: "
+                    + mediaStoreData.latitude + ", " + mediaStoreData.longitude);
+            return new double[]{mediaStoreData.latitude, mediaStoreData.longitude};
+        }
+        return null;
+    }
+
+    /**
+     * Reads the capture date of a picked photo, first from EXIF data and then
+     * from MediaStore as a fallback (see {@link #readPhotoLocation(Uri)}).
+     */
+    private Calendar readPhotoDate(Uri uri) {
+        try {
+            Calendar exifDate = PhotoUtils.getPhotoDateTime(getExifData(uri));
+            if (exifDate != null) {
+                return exifDate;
+            }
+        } catch (IOException e) {
+            Log.e(TAG, "Could not read EXIF data from picked photo.", e);
+        }
+        PhotoUtils.MediaStoreData mediaStoreData = PhotoUtils.getMediaStoreData(this, uri);
+        if (mediaStoreData != null && mediaStoreData.dateTakenMillis > 0) {
+            Calendar calendar = Calendar.getInstance();
+            calendar.setTimeInMillis(mediaStoreData.dateTakenMillis);
+            return calendar;
+        }
+        return null;
+    }
+
+    /**
+     * Offers the photo's location to the user when it differs from the current
+     * entry coordinates by more than {@link #PHOTO_LOCATION_THRESHOLD_METERS}
+     * (issue #27). When the user has checked "Always do this", the photo's
+     * location is applied without asking.
+     */
+    private void promptForPhotoLocation(double[] photoLocation) {
+        if (photoLocation == null) {
+            return;
+        }
+        SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(this);
+        LatLng current = viewModel.getCoordinates().getValue();
+        boolean hasCurrentCoordinates = current != null
+                && (current.latitude != 0 || current.longitude != 0);
+        if (hasCurrentCoordinates) {
+            float[] results = new float[1];
+            Location.distanceBetween(current.latitude, current.longitude,
+                    photoLocation[0], photoLocation[1], results);
+            if (results[0] <= PHOTO_LOCATION_THRESHOLD_METERS) {
+                return;
+            }
+        }
+        if (preferences.getBoolean(PREF_ALWAYS_USE_PHOTO_LOCATION, false)) {
+            applyPhotoLocation(photoLocation);
+            return;
+        }
+        showPhotoDataChoiceDialog(
+                getString(R.string.photo_location_prompt),
+                PREF_ALWAYS_USE_PHOTO_LOCATION,
+                () -> applyPhotoLocation(photoLocation)
+        );
+    }
+
+    /**
+     * Offers the photo's date and time to the user when they differ from the
+     * entry date by more than {@link #PHOTO_DATE_THRESHOLD_MILLIS} (issue #30).
+     * When the user has checked "Always do this", the photo's date is applied
+     * without asking.
+     */
+    private void promptForPhotoDate(Calendar photoDate) {
+        if (photoDate == null) {
+            return;
+        }
+        SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(this);
+        Calendar current = viewModel.getCalendar().getValue();
+        if (current != null && Math.abs(current.getTimeInMillis() - photoDate.getTimeInMillis())
+                <= PHOTO_DATE_THRESHOLD_MILLIS) {
+            return;
+        }
+        if (preferences.getBoolean(PREF_ALWAYS_USE_PHOTO_DATE, false)) {
+            applyPhotoDate(photoDate);
+            return;
+        }
+        showPhotoDataChoiceDialog(
+                getString(R.string.photo_date_prompt),
+                PREF_ALWAYS_USE_PHOTO_DATE,
+                () -> applyPhotoDate(photoDate)
+        );
+    }
+
+    private void applyPhotoLocation(double[] photoLocation) {
+        viewModel.setCoordinates(new LatLng(photoLocation[0], photoLocation[1]));
+        Log.d(TAG, "Location from photo applied: " + photoLocation[0] + ", " + photoLocation[1]);
+    }
+
+    private void applyPhotoDate(Calendar photoDate) {
+        viewModel.setCalendar(photoDate);
+        Log.d(TAG, "Date from photo applied: " + DateHelper.getLocalizedCalendarDate(photoDate));
+    }
+
+    /**
+     * Shows a dialog asking whether the photo's data should be used, with an
+     * "Always do this" checkbox. When checked, the choice is remembered in
+     * SharedPreferences and future photos are applied without asking.
+     */
+    private void showPhotoDataChoiceDialog(String message, String alwaysKey, Runnable onUsePhotoData) {
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_photo_data_choice, null);
+        TextView messageView = dialogView.findViewById(R.id.textViewPhotoDataMessage);
+        CheckBox checkBox = dialogView.findViewById(R.id.checkBoxAlwaysUsePhotoData);
+        messageView.setText(message);
+
+        new AlertDialog.Builder(this)
+                .setView(dialogView)
+                .setPositiveButton(R.string.use_photo_data, (dialog, which) -> {
+                    if (checkBox.isChecked()) {
+                        PreferenceManager.getDefaultSharedPreferences(this).edit()
+                                .putBoolean(alwaysKey, true)
+                                .apply();
+                    }
+                    onUsePhotoData.run();
+                })
+                .setNegativeButton(R.string.keep_current_data, null)
+                .show();
     }
 
     private final ActivityResultLauncher<Intent> openMap = registerForActivityResult(
