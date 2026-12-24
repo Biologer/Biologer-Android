@@ -51,7 +51,7 @@
             android:layout_gravity="center_vertical"
             android:layout_weight="1" />
         <EditText
-            android:layout_width="wrap_content"
+            android:layout_width="60dp"
             android:layout_height="wrap_content"
             android:id="@+id/editTextTemperature"
             android:layout_gravity="center_vertical"
@@ -62,7 +62,8 @@
             android:textColor="?android:attr/textColorPrimary"
             android:textColorHint="?android:attr/textColorHint"
             android:hint="@string/empty"
-            android:inputType="numberDecimal" />
+            android:inputType="numberDecimal"
+            android:maxLength="5" />
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -94,7 +95,7 @@
             android:layout_gravity="center_vertical"
             android:layout_weight="1" />
         <EditText
-            android:layout_width="wrap_content"
+            android:layout_width="60dp"
             android:layout_height="wrap_content"
             android:id="@+id/editTextCloudiness"
             android:layout_gravity="center_vertical"
@@ -105,7 +106,8 @@
             android:textColor="?android:attr/textColorPrimary"
             android:textColorHint="?android:attr/textColorHint"
             android:hint="@string/empty"
-            android:inputType="number" />
+            android:inputType="number"
+            android:maxLength="3" />
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -137,7 +139,7 @@
             android:layout_gravity="center_vertical"
             android:layout_weight="1" />
         <EditText
-            android:layout_width="wrap_content"
+            android:layout_width="60dp"
             android:layout_height="wrap_content"
             android:id="@+id/editTextWindSpeed"
             android:layout_gravity="center_vertical"
@@ -149,6 +151,7 @@
             android:textColorHint="?android:attr/textColorHint"
             android:hint="@string/empty"
             android:inputType="number"
+            android:maxLength="3"
             android:layout_marginEnd="16dp" />
     </LinearLayout>
 
@@ -173,13 +176,13 @@
             android:layout_gravity="center_vertical"
             android:layout_weight="1" />
         <Spinner
-            android:layout_width="wrap_content"
+            android:layout_width="100dp"
             android:layout_height="wrap_content"
             android:id="@+id/spinnerWindDirection"
             android:layout_gravity="center_vertical"
-            android:layout_marginEnd="16dp"
             android:background="@null"
-            android:spinnerMode="dropdown" />
+            android:spinnerMode="dropdown"
+            android:gravity="end" />
     </LinearLayout>
 
     <LinearLayout
@@ -203,7 +206,7 @@
             android:layout_gravity="center_vertical"
             android:layout_weight="1" />
         <EditText
-            android:layout_width="wrap_content"
+            android:layout_width="60dp"
             android:layout_height="wrap_content"
             android:id="@+id/edittextPressure"
             android:layout_gravity="center_vertical"
@@ -214,7 +217,8 @@
             android:textColor="?android:attr/textColorPrimary"
             android:textColorHint="?android:attr/textColorHint"
             android:hint="@string/empty"
-            android:inputType="number" />
+            android:inputType="number"
+            android:maxLength="4" />
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -246,7 +250,7 @@
             android:layout_gravity="center_vertical"
             android:layout_weight="1" />
         <EditText
-            android:layout_width="wrap_content"
+            android:layout_width="60dp"
             android:layout_height="wrap_content"
             android:id="@+id/editTextHumidity"
             android:layout_gravity="center_vertical"
@@ -254,8 +258,11 @@
             android:textSize="20sp"
             android:background="@null"
             android:importantForAutofill="no"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textColorHint="?android:attr/textColorHint"
             android:hint="@string/empty"
-            android:inputType="number" />
+            android:inputType="number"
+            android:maxLength="3" />
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
