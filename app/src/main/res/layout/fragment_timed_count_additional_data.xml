@@ -59,6 +59,8 @@
             android:background="@null"
             android:importantForAutofill="no"
             android:textSize="20sp"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textColorHint="?android:attr/textColorHint"
             android:hint="@string/empty"
             android:inputType="numberDecimal" />
         <TextView
@@ -100,6 +102,8 @@
             android:textSize="20sp"
             android:background="@null"
             android:importantForAutofill="no"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textColorHint="?android:attr/textColorHint"
             android:hint="@string/empty"
             android:inputType="number" />
         <TextView
@@ -141,10 +145,11 @@
             android:textSize="20sp"
             android:background="@null"
             android:importantForAutofill="no"
-            android:paddingStart="0sp"
-            android:paddingEnd="32sp"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textColorHint="?android:attr/textColorHint"
             android:hint="@string/empty"
-            android:inputType="number" />
+            android:inputType="number"
+            android:layout_marginEnd="16dp" />
     </LinearLayout>
 
     <LinearLayout
@@ -172,7 +177,7 @@
             android:layout_height="wrap_content"
             android:id="@+id/spinnerWindDirection"
             android:layout_gravity="center_vertical"
-            android:gravity="end"
+            android:layout_marginEnd="16dp"
             android:background="@null"
             android:spinnerMode="dropdown" />
     </LinearLayout>
@@ -206,6 +211,8 @@
             android:textSize="20sp"
             android:background="@null"
             android:importantForAutofill="no"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textColorHint="?android:attr/textColorHint"
             android:hint="@string/empty"
             android:inputType="number" />
         <TextView
