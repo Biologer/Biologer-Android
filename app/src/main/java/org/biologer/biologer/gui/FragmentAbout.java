@@ -36,12 +36,6 @@ public class FragmentAbout extends Fragment {
             binding.textViewDatabase.setText(SettingsManager.getDatabaseName());
         }
 
-        // Add onClick to the biologer.org link
-        binding.textViewUrl.setOnClickListener(view1 -> {
-            Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://biologer.org"));
-            startActivity(browserIntent);
-        });
-
         // Add onClick to the info.biologer.org link. The URL is taken from a
         // locale-specific string resource, so each language opens its own
         // version of the page (e.g. /sr, /sr_latin, /hr, /bs), falling back

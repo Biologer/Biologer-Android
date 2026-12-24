@@ -40,9 +40,7 @@
     <string name="nav_close_drawer">Close navigation drawer</string>
     <string name="help">Help</string>
     <string name="textAbout">Biologer is an Open Source application issued under MIT license and designed to collect data on biodiversity in Eastern Europe.</string>
-    <string name="textAbout1">Biologer was developed with funds from Rufford Small Grants (project Nos. 20507-B and 24652-B) and MAVA (project No. 15097).</string>
     <string name="version">Version: </string>
-    <string name="textAbout2">To find out more details about Biologer, visit our web page: </string>
     <string name="currently_logged_data">You are currently logged into a database:</string>
     <string name="logout_from_biologer">Do you want to logout from this Biologer database?</string>
     <string name="database_connect_error">Application was unable to connect with database!</string>
@@ -213,7 +211,6 @@
     <string name="message_should_download">You have selected new taxonomic group and Biologer should download it from the network. It is recommended that you do this now, but it can also be accomplished from the Preferences once you rich stable network connection.</string>
     <string name="download">Download</string>
     <string name="serbian_flag">Serbian flag</string>
-    <string name="biologer_org_url">https://biologer.org</string>
     <string name="textAbout3">Thank you for contributing! Every observation you record is checked by our editors and used for science and nature conservation. Your data remains yours and is shared under the license you choose.</string>
     <string name="textAbout4">Find out more about the Biologer project, team and community at: </string>
     <string name="info_biologer_org_url">https://info.biologer.org</string>

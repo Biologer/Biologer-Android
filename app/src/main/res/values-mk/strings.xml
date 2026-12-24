@@ -46,9 +46,7 @@
     <string name="help">Помош</string>
 
     <string name="textAbout">Биологер е апликација со отворен код под МИТ лиценца, наменета за прибирање податоци за биодиверзитетот во Источна Европа.</string>
-    <string name="textAbout1">Биологер е развиен со средства од Rufford Small Grants (проекти бр. 20507-B и 24652-B) и MAVA (проект бр. 15097).</string>
     <string name="version">Верзија: </string>
-    <string name="textAbout2">За да дознаете повеќе детали за Биологер, посетете ја нашата веб-страница: </string>
 
     <string name="currently_logged_data">Моментално сте најавени на базата на податоци:</string>
     <string name="logout_from_biologer">Дали сакате да се одјавите од оваа Биологер база на податоци?</string>
@@ -222,7 +220,6 @@
     <string name="message_should_download">Избравте нова таксономска група и Биологер треба да ја преземе од мрежата. Се препорачува тоа да го направите сега, но може да се направи и од Поставките кога имате стабилна мрежна конекција.</string>
     <string name="download">Преземи</string>
     <string name="serbian_flag">Српско знаме</string>
-    <string name="biologer_org_url">https://biologer.org</string>
     <string name="textAbout3">Ви благодариме за Вашиот придонес! Секое забележување што го снимите го проверуваат нашите уредници, а податоците се користат за наука и заштита на природата. Вашите податоци остануваат Ваши и се споделуваат под лиценцата што ја избере.</string>
     <string name="textAbout4">Дознајте повеќе за Биологер проектот, тимот и заедницата на:</string>
     <string name="flag_image">Слика на знаме</string>

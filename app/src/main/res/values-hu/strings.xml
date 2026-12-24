@@ -45,9 +45,7 @@
     <string name="help">Segítség</string>
 
     <string name="textAbout">A Biologer nyitott kódrendszerű (Open Source) alkalmazás, amit az MIT licens alapján adtak ki, a kelet-európai biodiverzitás adatainak gyűjtésére tervezve.</string>
-    <string name="textAbout1">A Biologer fejlesztését az angliai Rufford Small Grants alapítvány támogatta (project Nos. 20507-B and 24652-B) és MAVA (project No. 15097).</string>
     <string name="version">Verzió:</string>
-    <string name="textAbout2">Még több információ az internetes oldalunk címén érhető el:</string>
 
     <string name="currently_logged_data">Bejelentkezve az adatbázisba:</string>
     <string name="logout_from_biologer">Kilépne ebből a Biologer adatbázisból?</string>
@@ -221,7 +219,6 @@
     <string name="message_should_download">Új taxonómiai csoportot választott, és a Biologernek le kell töltenie a hálózatról. Javasolt, hogy ezt most tegye meg, de a Beállítások menüpontban is elvégezhető, ha stabil hálózati kapcsolathoz jut.</string>
     <string name="download">Letöltés</string>
     <string name="serbian_flag">Szerb zászló</string>
-    <string name="biologer_org_url">https://biologer.org</string>
     <string name="textAbout3">Köszönjük a közreműködést! Minden megfigyelésedet ellenőrzik a szerkesztőink, és a tudomány s a természetvédelem szolgálatába állítjuk. Az adataid a tieid maradnak, és az általad kiválasztott licenc alatt osztjuk meg.</string>
     <string name="textAbout4">Tudd meg többet a Biologer projektrol, a csapatrol és a közösségről a következő oldalon:</string>
     <string name="flag_image">Zászló kép</string>
