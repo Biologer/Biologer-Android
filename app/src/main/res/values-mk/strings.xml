@@ -15,9 +15,9 @@
     <string name="latitude">Географска ширина:</string>
     <string name="longitude">Географска должина:</string>
     <string name="unknown">непознато</string>
-    <string name="taxon_name_hint">Име на таксон</string>
+    <string name="taxon_name_hint">Име на вид</string>
     <string name="specimens_number_hint">Број на единки</string>
-    <string name="stage_hint">Развоен стадиум на таксонот</string>
+    <string name="stage_hint">Развоен стадиум на видот</string>
     <string name="specimen_is_dead">Пронајден мртов?</string>
     <string name="dead_comment_hint">Причина за смрт</string>
     <string name="habitat">Хабитат</string>
@@ -89,7 +89,7 @@
     <string name="update_taxa">Преземи ги сите видови</string>
     <string name="update_taxa_desc">Повторно преземи го целото таксономско дрво во вашата апликација од Биологер серверот.</string>
     <string name="updating_taxa_be_patient">Ажурирање на таксономската база на податоци од серверот. Ве молиме бидете трпеливи.</string>
-    <string name="invalid_taxon_name">Се чини дека сте избрале непознат таксон. Дали сепак сакате да го зачувате?</string>
+    <string name="invalid_taxon_name">Се чини дека сте избрале непознат вид. Дали сепак сакате да го зачувате?</string>
     <string name="image_frame">Рамка за слика</string>
     <string name="camera">Камера</string>
     <string name="gallery">Галерија</string>
@@ -148,7 +148,7 @@
     <string name="atlas_code_16">16. Гнездо со млади видено или слушнато</string>
     <string name="not_selected">Не е избрано</string>
     <string name="image_view">Преглед на слика</string>
-    <string name="taxon_name">Име на таксон</string>
+    <string name="taxon_name">Име на вид</string>
     <string name="developmental_stage">Развоен стадиум</string>
     <string name="thumbnail">Сликичка</string>
     <string name="map_type">Тип на мапа</string>
@@ -192,7 +192,7 @@
     <string name="no_map_fragment">Фрагментот на мапата не може да се вчита поради некоја причина.</string>
     <string name="export_to_csv_success">"Извозот беше успешен. Датотеката е зачувана во: "</string>
     <string name="dataset">Биологер Android Апликација</string>
-    <string name="taxon">Таксон</string>
+    <string name="taxon">Вид</string>
     <string name="year">Година</string>
     <string name="month">Месец</string>
     <string name="day">Ден</string>
@@ -354,7 +354,7 @@
     <string name="mark_as_read">Означи избрано како прочитано</string>
     <string name="mark_deselect">Отстрани избор</string>
     <string name="notifications_download_text">Известувањата се видливи само кога сте онлајн. Осигурете се дека сте му дозволиле на Биологер да презема податоци од интернет и проверете ја вашата интернет конекција.</string>
-    <string name="observation_taxon">Таксон:</string>
+    <string name="observation_taxon">Вид:</string>
     <string name="duplicate_entry">Дуплирај го ова набљудување</string>
     <string name="currently_logged">Моментално сте најавени на</string>
     <string name="at">на</string>

@@ -16,7 +16,7 @@
     <string name="unknown">nem elérhető</string>
     <string name="taxon_name_hint">Fajnév</string>
     <string name="specimens_number_hint">Egyedszám</string>
-    <string name="stage_hint">Faj fejlettségi stádiuma</string>
+    <string name="stage_hint">A faj fejlettségi stádiuma</string>
     <string name="specimen_is_dead">Elpusztult egyed?</string>
     <string name="dead_comment_hint">Pusztulás oka</string>
     <string name="habitat">Élőhely</string>
@@ -88,7 +88,7 @@
     <string name="update_taxa">Összes faj letöltése</string>
     <string name="update_taxa_desc">Újra letölti a teljes taxonómiai fát a Biologer szerverről az alkalmazásába.</string>
     <string name="updating_taxa_be_patient">A taxonómiai adatbázis frissül a szerverről. Kérjük, legyen türelemmel.</string>
-    <string name="invalid_taxon_name">Úgy tűnik, ismeretlen taxont választott. Mégis szeretné elmenteni?</string>
+    <string name="invalid_taxon_name">Úgy tűnik, ismeretlen fajt választottál. Mégis szeretnéd elmenteni?</string>
     <string name="image_frame">Képkeret</string>
     <string name="camera">Kamera</string>
     <string name="gallery">Galéria</string>
@@ -147,7 +147,7 @@
     <string name="atlas_code_16">16. Fiatalokat tartalmazó fészek látható vagy hallható</string>
     <string name="not_selected">Nincs kiválasztva</string>
     <string name="image_view">Képnézet</string>
-    <string name="taxon_name">Taxon neve</string>
+    <string name="taxon_name">Fajnév</string>
     <string name="developmental_stage">Fejlődési stádium</string>
     <string name="thumbnail">Miniatűr</string>
     <string name="map_type">Térkép típusa</string>
@@ -191,7 +191,7 @@
     <string name="no_map_fragment">A térkép töredéke valamilyen okból nem tölthető be.</string>
     <string name="export_to_csv_success">"Exportálás sikeres. A fájl mentve ide: "</string>
     <string name="dataset">Biologer Android Alkalmazás</string>
-    <string name="taxon">Taxon</string>
+    <string name="taxon">Faj</string>
     <string name="year">Év</string>
     <string name="month">Hónap</string>
     <string name="day">Nap</string>
@@ -353,7 +353,7 @@
     <string name="mark_as_read">Kijelöltek megjelölése olvasottként</string>
     <string name="mark_deselect">Kijelölés törlése</string>
     <string name="notifications_download_text">Az értesítések csak akkor láthatók, ha online van. Győződjön meg róla, hogy engedélyezte a Biologer számára az adatok letöltését a webről, és ellenőrizze az internetkapcsolatot.</string>
-    <string name="observation_taxon">Taxon:</string>
+    <string name="observation_taxon">Faj:</string>
     <string name="duplicate_entry">Megfigyelés duplikálása</string>
     <string name="currently_logged">Jelenleg bejelentkezve</string>
     <string name="at">itt:</string>

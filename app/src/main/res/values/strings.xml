@@ -13,9 +13,9 @@
     <string name="latitude">Latitude:</string>
     <string name="longitude">Longitude:</string>
     <string name="unknown">unknown</string>
-    <string name="taxon_name_hint">Taxon name</string>
+    <string name="taxon_name_hint">Species name</string>
     <string name="specimens_number_hint">Number of individuals</string>
-    <string name="stage_hint">Developmental stage of the taxon</string>
+    <string name="stage_hint">Developmental stage of the species</string>
     <string name="specimen_is_dead">Found dead?</string>
     <string name="dead_comment_hint">Cause of death</string>
     <string name="habitat">Habitat</string>
@@ -80,7 +80,7 @@
     <string name="update_taxa">Download all species</string>
     <string name="update_taxa_desc">Re-downloads entire taxonomic tree in your application from Biologer server.</string>
     <string name="updating_taxa_be_patient">Updating taxonomic database from the server. Please be patient.</string>
-    <string name="invalid_taxon_name">It looks like you selected an unknown taxon. Do you want to save it anyway?</string>
+    <string name="invalid_taxon_name">It looks like you selected an unknown species. Do you want to save it anyway?</string>
     <string name="image_frame">Image frame</string>
     <string name="camera">Camera</string>
     <string name="gallery">Gallery</string>
@@ -139,7 +139,7 @@
     <string name="atlas_code_16">16. Nest with young seen or heard</string>
     <string name="not_selected">Not selected</string>
     <string name="image_view">Image View</string>
-    <string name="taxon_name">Taxon name</string>
+    <string name="taxon_name">Species name</string>
     <string name="developmental_stage">Developmental stage</string>
     <string name="thumbnail">Thumbnail</string>
     <string name="map_type">Map type</string>
@@ -183,7 +183,7 @@
     <string name="no_map_fragment">Map fragment could not be loaded for some reason.</string>
     <string name="export_to_csv_success">"Export was successful. File is saved in: "</string>
     <string name="dataset">Biologer Android Application</string>
-    <string name="taxon">Taxon</string>
+    <string name="taxon">Species</string>
     <string name="year">Year</string>
     <string name="month">Month</string>
     <string name="day">Day</string>
@@ -346,7 +346,7 @@
     <string name="mark_as_read">Mark selected as read</string>
     <string name="mark_deselect">Clear selection</string>
     <string name="notifications_download_text">Notifications are only visible when you are online. Ensure that you allowed Biologer to download data from the web and check your internet connection.</string>
-    <string name="observation_taxon">Taxon:</string>
+    <string name="observation_taxon">Species:</string>
     <string name="duplicate_entry">Duplicate this observation</string>
     <string name="currently_logged">You are currently logged into</string>
     <string name="at">at</string>

@@ -13,9 +13,9 @@
     <string name="latitude">Географска ширина:</string>
     <string name="longitude">Географска дужина:</string>
     <string name="unknown">непознато</string>
-    <string name="taxon_name_hint">Назив таксона</string>
+    <string name="taxon_name_hint">Назив врсте</string>
     <string name="specimens_number_hint">Број јединки</string>
-    <string name="stage_hint">Развојни стадијум таксона</string>
+    <string name="stage_hint">Развојни стадијум врсте</string>
     <string name="specimen_is_dead">Нађена мртва?</string>
     <string name="dead_comment_hint">Узрок смрти</string>
     <string name="habitat">Станиште</string>
@@ -84,7 +84,7 @@
     <string name="update_taxa">Преузми све врсте</string>
     <string name="update_taxa_desc">Преузима цјелокупно таксономско стабло у апликацији са Биологеровог сервера.</string>
     <string name="updating_taxa_be_patient">Сачекајте док се не заврши преузимање таксономске базе са сервера.</string>
-    <string name="invalid_taxon_name">Изгледа да сте унијели непознати таксон. Да ли желите да га ипак сачувате?</string>
+    <string name="invalid_taxon_name">Изгледа да сте унијели непознату врсту. Да ли желите да је ипак сачувате?</string>
     <string name="image_frame">Оквир слике</string>
     <string name="camera">Фото-апарат</string>
     <string name="gallery">Галерија</string>
@@ -143,7 +143,7 @@
     <string name="atlas_code_16">16. Пронађено гнијездо са младунцима (посматраним или слушаним)</string>
     <string name="not_selected">Није изабрано</string>
     <string name="image_view">Преглед слике</string>
-    <string name="taxon_name">Назив таксона</string>
+    <string name="taxon_name">Назив врсте</string>
     <string name="developmental_stage">Развојни стадијум</string>
     <string name="thumbnail">Сличица</string>
     <string name="map_type">Врста карте</string>
@@ -187,7 +187,7 @@
     <string name="no_map_fragment">Фрагмент за мапе не може бити учитан из неког разлога.</string>
     <string name="export_to_csv_success">Извоз је успио. Датотека је сачувана у:</string>
     <string name="dataset">Андроид апликација за Биологер</string>
-    <string name="taxon">Таксон</string>
+    <string name="taxon">Врста</string>
     <string name="year">Година</string>
     <string name="month">Мјесец</string>
     <string name="day">Дан</string>
@@ -342,7 +342,7 @@
     <string name="mark_as_read">Означи одабрано као прочитано</string>
     <string name="mark_deselect">Поништи одабир</string>
     <string name="notifications_download_text">Обавјештења су видљива само када сте на мрежи. Провјерите да ли сте дозволили Биологеру преузимање података са веба и провјерите интернет везу.</string>
-    <string name="observation_taxon">Таксон:</string>
+    <string name="observation_taxon">Врста:</string>
     <string name="duplicate_entry">Дуплирај овај налаз</string>
     <string name="currently_logged">Тренутно сте пријављени на</string>
     <string name="at">у</string>

@@ -17,9 +17,9 @@
     <string name="latitude">Geografska širina:</string>
     <string name="longitude">Geografska dužina:</string>
     <string name="unknown">nepoznato</string>
-    <string name="taxon_name_hint">Naziv taksona</string>
+    <string name="taxon_name_hint">Naziv vrste</string>
     <string name="specimens_number_hint">Broj jedinki</string>
-    <string name="stage_hint">Razvojni stadij taksona</string>
+    <string name="stage_hint">Razvojni stadij vrste</string>
     <string name="specimen_is_dead">Pronađena mrtva?</string>
     <string name="dead_comment_hint">Uzrok smrti</string>
     <string name="habitat">Stanište</string>
@@ -98,7 +98,7 @@
     <string name="update_taxa">Preuzmi sve vrste</string>
     <string name="update_taxa_desc">Ponovno preuzima cijelo taksonomsko stablo s Biologer poslužitelja.</string>
     <string name="updating_taxa_be_patient">Ažuriranje taksonomske baze s poslužitelja. Molimo za strpljenje.</string>
-    <string name="invalid_taxon_name">Izgleda da ste odabrali nepoznat takson. Želite li svejedno spremiti?</string>
+    <string name="invalid_taxon_name">Izgleda da ste odabrali nepoznatu vrstu. Želite li svejedno spremiti?</string>
     <string name="image_frame">Okvir slike</string>
     <string name="camera">Kamera</string>
     <string name="gallery">Galerija</string>
@@ -157,7 +157,7 @@
     <string name="atlas_code_16">16. U gnijezdu se čuju ili vide mlade jedinke</string>
     <string name="not_selected">Nije odabrano</string>
     <string name="image_view">Pregled slike</string>
-    <string name="taxon_name">Naziv taksona</string>
+    <string name="taxon_name">Naziv vrste</string>
     <string name="developmental_stage">Razvojni stadij</string>
     <string name="thumbnail">Sličica</string>
     <string name="map_type">Vrsta karte</string>
@@ -201,7 +201,7 @@
     <string name="no_map_fragment">Fragment karte se ne može učitati.</string>
     <string name="export_to_csv_success">"Izvoz je uspio. Datoteka je spremljena u: "</string>
     <string name="dataset">Biologer Android aplikacija</string>
-    <string name="taxon">Takson</string>
+    <string name="taxon">Vrsta</string>
     <string name="year">Godina</string>
     <string name="month">Mjesec</string>
     <string name="day">Dan</string>
@@ -364,7 +364,7 @@
     <string name="mark_as_read">Označi odabrano kao pročitano</string>
     <string name="mark_deselect">Poništi odabir</string>
     <string name="notifications_download_text">Obavijesti su vidljive samo kad ste na mreži. Provjerite da ste dopustili preuzimanje podataka i da imate vezu s internetom.</string>
-    <string name="observation_taxon">Takson:</string>
+    <string name="observation_taxon">Vrsta:</string>
     <string name="duplicate_entry">Dupliciraj ovaj nalaz</string>
     <string name="currently_logged">Trenutačno ste prijavljeni na</string>
     <string name="at">na</string>

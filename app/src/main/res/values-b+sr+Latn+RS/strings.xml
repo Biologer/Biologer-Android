@@ -17,9 +17,9 @@
     <string name="latitude">Geografska širina:</string>
     <string name="longitude">Geografska dužina:</string>
     <string name="unknown">nepoznato</string>
-    <string name="taxon_name_hint">Naziv taksona</string>
+    <string name="taxon_name_hint">Naziv vrste</string>
     <string name="specimens_number_hint">Broj jedinki</string>
-    <string name="stage_hint">Razvojni stadijum taksona</string>
+    <string name="stage_hint">Razvojni stadijum vrste</string>
     <string name="specimen_is_dead">Nađena mrtva?</string>
     <string name="dead_comment_hint">Uzrok smrti</string>
     <string name="habitat">Stanište</string>
@@ -98,7 +98,7 @@
     <string name="update_taxa">Preuzmi sve vrste</string>
     <string name="update_taxa_desc">Preuzima celokupno taksonomsko stablo u aplikaciji sa Biologerovog servera.</string>
     <string name="updating_taxa_be_patient">Sačekajte dok se ne završi preuzimanje taksonomske baze sa servera.</string>
-    <string name="invalid_taxon_name">Izgleda da ste uneli nepoznati takson. Da li želite da ga ipak sačuvate?</string>
+    <string name="invalid_taxon_name">Izgleda da ste uneli nepoznatu vrstu. Da li želite da je ipak sačuvate?</string>
     <string name="image_frame">Okvir slike</string>
     <string name="camera">Foto-aparat</string>
     <string name="gallery">Galerija</string>
@@ -157,7 +157,7 @@
     <string name="atlas_code_16">16. Pronađeno gnezdo sa mladuncima (posmatranim ili slušanim)</string>
     <string name="not_selected">Nije izabrano</string>
     <string name="image_view">Pregled slike</string>
-    <string name="taxon_name">Naziv taksona</string>
+    <string name="taxon_name">Naziv vrste</string>
     <string name="developmental_stage">Razvojni stadijum</string>
     <string name="thumbnail">Sličica</string>
     <string name="map_type">Vrsta karte</string>
@@ -201,7 +201,7 @@
     <string name="no_map_fragment">Fragment za mape ne može biti učitan iz nekog razloga.</string>
     <string name="export_to_csv_success">Izvoz je uspeo. Datoteka je sačuvana u:</string>
     <string name="dataset">Android aplikacija za Biologer</string>
-    <string name="taxon">Takson</string>
+    <string name="taxon">Vrsta</string>
     <string name="year">Godina</string>
     <string name="month">Mesec</string>
     <string name="day">Dan</string>
@@ -356,7 +356,7 @@
     <string name="mark_as_read">Označi odabrano kao pročitano</string>
     <string name="mark_deselect">Poništi izbor</string>
     <string name="notifications_download_text">Obaveštenja su vidljiva samo kada ste na mreži. Pogledajte da li je Biologeru omogućeno preuzimanje mrežnih podataka i proverite vašu vezu s internetom.</string>
-    <string name="observation_taxon">Takson:</string>
+    <string name="observation_taxon">Vrsta:</string>
     <string name="duplicate_entry">Udvostruči ovaj nalaz</string>
     <string name="currently_logged">Trenutno ste prijavljeni preko</string>
     <string name="at">na</string>
