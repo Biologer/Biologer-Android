@@ -565,4 +565,24 @@
         <item quantity="few">Обрисана су %d уноса.</item>
         <item quantity="other">Обрисано је %d уноса.</item>
     </plurals>
+
+    <!-- Validation errors -->
+    <string name="validation_errors">Грешке у валидацији</string>
+    <string name="error_wind_direction_invalid">Неисправан смер ветра. Изаберите из падајућег менија.</string>
+    <string name="error_wind_speed_range">Брзина ветра мора бити између 0 и 12 (Бауфорова скала)</string>
+    <string name="error_humidity_range">Влажност мора бити између 0 и 100%</string>
+    <string name="error_cloud_cover_range">Облачност мора бити између 0 и 100%</string>
+    <string name="error_atmospheric_pressure_min">Атмосферски притисак мора бити 0 или већи</string>
+    <string name="error_count_duration_min">Трајање бројања мора бити 0 или веће</string>
+
+    <!-- Wind direction labels -->
+    <string name="wind_direction_empty">—</string>
+    <string name="wind_n">С (Север)</string>
+    <string name="wind_ne">СИ (Североисток)</string>
+    <string name="wind_e">И (Исток)</string>
+    <string name="wind_se">ЈИ (Југоисток)</string>
+    <string name="wind_s">Ј (Југ)</string>
+    <string name="wind_sw">ЈЗ (Југозапад)</string>
+    <string name="wind_w">З (Запад)</string>
+    <string name="wind_nw">СЗ (Северозапад)</string>
 </resources>

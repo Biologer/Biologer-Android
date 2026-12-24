@@ -8,14 +8,20 @@ import androidx.work.Data;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import org.biologer.biologer.SettingsManager;
 import org.biologer.biologer.helpers.ObjectBoxHelper;
+import org.biologer.biologer.helpers.WeatherValidator;
 import org.biologer.biologer.network.RetrofitClient;
 import org.biologer.biologer.network.json.APITimedCounts;
 import org.biologer.biologer.network.json.APITimedCountsResponse;
 import org.biologer.biologer.sql.TimedCountDb;
 
 import java.io.IOException;
+import java.util.List;
+import java.util.Map;
 
 import retrofit2.Response;
 
@@ -44,6 +50,26 @@ public class TimeCountsUploadWorker extends Worker {
             APITimedCounts api = new APITimedCounts();
             api.getFromTimedCountDatabase(timedCount);
             Log.d(TAG, "TIME COUNT API start time: " + api.getStartTime());
+
+            // Pre-upload validation: check weather parameters before sending
+            Map<String, String> validationErrors = WeatherValidator.validateAll(
+                    api.getWindDirection(),
+                    api.getWindSpeed(),
+                    api.getHumidityPercentage(),
+                    api.getCloudCoverPercentage(),
+                    api.getAtmosphericPressureHPa(),
+                    api.getCountDurationMinutes()
+            );
+            if (!validationErrors.isEmpty()) {
+                String errorMsg = formatValidationErrors(validationErrors);
+                Log.e(TAG, "Pre-upload validation failed for timed count " + timedCountId + ": " + errorMsg);
+                Data errorData = new Data.Builder()
+                        .putInt("error_code", 422)
+                        .putString("error_message", errorMsg)
+                        .putBoolean("is_validation_error", true)
+                        .build();
+                return Result.failure(errorData);
+            }
 
             Response<APITimedCountsResponse> response;
             if (timedCount.getServerId() != null && timedCount.isUploaded()) {
@@ -80,14 +106,21 @@ public class TimeCountsUploadWorker extends Worker {
                         .build();
                 return Result.success(output);
             }
-            String errorBody = !response.message().isEmpty()
-                    ? response.message()
-                    : "Unknown error!";
+
+            // Server returned a non-success response — try to parse validation errors
+            String errorBody = parseServerValidationError(response);
+            if (errorBody == null || errorBody.isEmpty()) {
+                errorBody = !response.message().isEmpty()
+                        ? response.message()
+                        : "Unknown error!";
+            }
+
             Data errorData = new Data.Builder()
                     .putInt("error_code", code)
                     .putString("error_message", errorBody)
+                    .putBoolean("is_validation_error", code == 422)
                     .build();
-            Log.e(TAG, "Error: " + errorBody);
+            Log.e(TAG, "Error (" + code + "): " + errorBody);
             return Result.failure(errorData);
 
         } catch (IOException e) {
@@ -105,4 +138,60 @@ public class TimeCountsUploadWorker extends Worker {
         }
     }
 
+    /**
+     * Attempts to parse the server's validation error response body.
+     * Expected format:
+     * <pre>
+     * {"message":"...","errors":{"wind_direction":["msg1"],"wind_speed":["msg2"]}}
+     * </pre>
+     *
+     * @return a human-readable error string, or null if parsing failed
+     */
+    private String parseServerValidationError(Response<APITimedCountsResponse> response) {
+        try {
+            // Retrofit doesn't give us the raw body on error responses directly,
+            // but we can use errorBody() which returns a ResponseBody
+            okhttp3.ResponseBody errorResponse = response.errorBody();
+            if (errorResponse == null) return null;
+
+            String rawJson = errorResponse.string();
+            Log.d(TAG, "Server error body: " + rawJson);
+
+            ObjectMapper mapper = new ObjectMapper();
+            Map<String, Object> errorMap = mapper.readValue(rawJson,
+                    new TypeReference<>() {
+                    });
+
+            @SuppressWarnings("unchecked")
+            Map<String, List<String>> errors = (Map<String, List<String>>) errorMap.get("errors");
+
+            Map<String, String> parsedErrors = WeatherValidator.parseServerErrors(errors);
+            if (!parsedErrors.isEmpty()) {
+                return formatValidationErrors(parsedErrors);
+            }
+
+            // Fallback to the top-level "message" field
+            Object message = errorMap.get("message");
+            if (message instanceof String) {
+                return (String) message;
+            }
+
+        } catch (Exception e) {
+            Log.w(TAG, "Could not parse server error body", e);
+        }
+        return null;
+    }
+
+    /**
+     * Formats a map of field→error into a readable string.
+     * Example: "wind_direction: The selected wind direction is invalid.; wind_speed: The wind speed may not be greater than 12."
+     */
+    private String formatValidationErrors(Map<String, String> errors) {
+        StringBuilder sb = new StringBuilder();
+        for (Map.Entry<String, String> entry : errors.entrySet()) {
+            if (sb.length() > 0) sb.append("; ");
+            sb.append(entry.getKey()).append(": ").append(entry.getValue());
+        }
+        return sb.toString();
+    }
 }

@@ -15,8 +15,8 @@ android {
         applicationId "org.biologer.biologer"
         minSdk 24
         targetSdk 37
-        versionCode 263
-        versionName '5.2.13'
+        versionCode 264
+        versionName '5.2.14'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
 
@@ -94,7 +94,7 @@ dependencies {
     implementation 'androidx.preference:preference:1.2.1'
     implementation 'com.google.android.gms:play-services-location:21.4.0'
     implementation 'com.google.android.gms:play-services-maps:20.1.0'
-    implementation 'com.google.maps.android:android-maps-utils:8.0.0'
+    implementation 'com.google.maps.android:android-maps-utils:8.1.0'
     implementation 'com.google.firebase:firebase-crashlytics:21.1.1'
     implementation 'com.google.firebase:firebase-analytics:24.0.0'
     implementation 'com.google.firebase:firebase-messaging:26.0.3'

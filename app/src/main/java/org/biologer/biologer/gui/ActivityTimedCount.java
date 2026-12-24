@@ -73,6 +73,7 @@ import org.biologer.biologer.services.LocationTrackingService;
 import org.biologer.biologer.helpers.ObjectBoxHelper;
 import org.biologer.biologer.helpers.TaxonSearchHelper;
 import org.biologer.biologer.helpers.WeatherUtils;
+import org.biologer.biologer.helpers.WeatherValidator;
 import org.biologer.biologer.sql.EntryDb;
 import org.biologer.biologer.sql.TaxonDb;
 import org.biologer.biologer.sql.TaxonGroupsDb;
@@ -83,6 +84,7 @@ import org.biologer.biologer.sql.UserDb;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 
 import io.objectbox.Box;
@@ -746,6 +748,30 @@ public class ActivityTimedCount extends AppCompatActivity implements FragmentTim
     }
 
     private void saveTimedCount() {
+        // Validate weather parameters before saving
+        Map<String, String> validationErrors = WeatherValidator.validateAllLocalized(
+                this,
+                viewModel.getWindDirectionData(),
+                viewModel.getWindSpeedData(),
+                viewModel.getHumidityData(),
+                viewModel.getCloudinessData().getValue(),
+                viewModel.getPressureData(),
+                viewModel.getCountDuration()
+        );
+        if (!validationErrors.isEmpty()) {
+            StringBuilder errorMsg = new StringBuilder();
+            for (Map.Entry<String, String> entry : validationErrors.entrySet()) {
+                if (errorMsg.length() > 0) errorMsg.append("\n");
+                errorMsg.append(entry.getValue());
+            }
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.validation_errors)
+                    .setMessage(errorMsg.toString())
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+            return;
+        }
+
         Long localId = viewModel.getObjectBoxId();
         TimedCountDb timedCountDb = (localId != null)
                 ? ObjectBoxHelper.getTimeCountById(localId)

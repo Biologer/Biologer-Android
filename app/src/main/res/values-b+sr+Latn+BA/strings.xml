@@ -531,4 +531,24 @@
         <item quantity="few">Obrisana su %d unosa.</item>
         <item quantity="other">Obrisano je %d unosa.</item>
     </plurals>
+
+    <!-- Validation errors -->
+    <string name="validation_errors">Greške u validaciji</string>
+    <string name="error_wind_direction_invalid">Neispravan smer vetra. Izaberite iz padajućeg menija.</string>
+    <string name="error_wind_speed_range">Brzina vetra mora biti između 0 i 12 (Bauforova skala)</string>
+    <string name="error_humidity_range">Vlažnost mora biti između 0 i 100%</string>
+    <string name="error_cloud_cover_range">Oblačnost mora biti između 0 i 100%</string>
+    <string name="error_atmospheric_pressure_min">Atmosferski pritisak mora biti 0 ili veći</string>
+    <string name="error_count_duration_min">Trajanje brojanja mora biti 0 ili veće</string>
+
+    <!-- Wind direction labels -->
+    <string name="wind_direction_empty">—</string>
+    <string name="wind_n">S (Sever)</string>
+    <string name="wind_ne">SI (Severoistok)</string>
+    <string name="wind_e">I (Istok)</string>
+    <string name="wind_se">JI (Jugoistok)</string>
+    <string name="wind_s">J (Jug)</string>
+    <string name="wind_sw">JZ (Jugozapad)</string>
+    <string name="wind_w">Z (Zapad)</string>
+    <string name="wind_nw">SZ (Severozapad)</string>
 </resources>

@@ -167,19 +167,13 @@
             android:textSize="20sp"
             android:layout_gravity="center_vertical"
             android:layout_weight="1" />
-        <EditText
+        <Spinner
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:id="@+id/editTextWindDirection"
+            android:id="@+id/spinnerWindDirection"
             android:layout_gravity="center_vertical"
             android:gravity="end"
-            android:textSize="20sp"
-            android:background="@null"
-            android:paddingStart="0sp"
-            android:paddingEnd="32sp"
-            android:importantForAutofill="no"
-            android:hint="@string/empty"
-            android:inputType="text" />
+            android:spinnerMode="dropdown" />
     </LinearLayout>
 
     <LinearLayout

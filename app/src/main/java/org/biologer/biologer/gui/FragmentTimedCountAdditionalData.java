@@ -1,5 +1,6 @@
 package org.biologer.biologer.gui;
 
+import android.graphics.Color;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -7,12 +8,20 @@ import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.EditText;
+import android.widget.Spinner;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
+import org.biologer.biologer.R;
+import org.biologer.biologer.helpers.WindDirectionAdapter;
+import org.biologer.biologer.helpers.WeatherValidator;
 import org.biologer.biologer.viewmodels.TimedCountViewModel;
 import org.biologer.biologer.databinding.FragmentTimedCountAdditionalDataBinding;
 
@@ -31,224 +40,291 @@ public class FragmentTimedCountAdditionalData extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        setupTemperatureField();
+        setupCloudinessField();
+        setupWindSpeedField();
+        setupWindDirectionField();
+        setupPressureField();
+        setupHumidityField();
+        setupHabitatField();
+        setupCommentField();
+    }
+
+    // ---- Temperature ----
+
+    private void setupTemperatureField() {
         binding.editTextTemperature.setText(String.valueOf(viewModel.getTemperatureData().getValue()));
-        binding.editTextTemperature.addTextChangedListener(new TextWatcher() {
+        binding.editTextTemperature.addTextChangedListener(new SimpleTextWatcher() {
             @Override
             public void afterTextChanged(Editable s) {
-                String new_value = s.toString();
-                if (!new_value.isEmpty()) {
+                String newValue = s.toString();
+                if (!newValue.isEmpty()) {
                     try {
-                        Double temperature = Double.valueOf(new_value);
+                        Double temperature = Double.valueOf(newValue);
                         viewModel.setTemperatureData(temperature);
+                        clearFieldError(binding.editTextTemperature);
                     } catch (NumberFormatException e) {
-                        Log.e(TAG, "Invalid number format: " + new_value);
+                        Log.e(TAG, "Invalid number format: " + newValue);
                     }
                 } else {
                     viewModel.setTemperatureData(null);
+                    clearFieldError(binding.editTextTemperature);
                 }
             }
-
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
         });
+    }
 
+    // ---- Cloud cover ----
+
+    private void setupCloudinessField() {
         Integer cloudiness = viewModel.getCloudinessData().getValue();
         if (cloudiness != null) {
             binding.editTextCloudiness.setText(String.valueOf(cloudiness));
         }
-        binding.editTextCloudiness.addTextChangedListener(new TextWatcher() {
+        binding.editTextCloudiness.addTextChangedListener(new SimpleTextWatcher() {
             @Override
             public void afterTextChanged(Editable s) {
-                String new_value = s.toString();
-                if (!new_value.isEmpty()) {
+                String newValue = s.toString();
+                if (!newValue.isEmpty()) {
                     try {
-                        Integer cloudiness = Integer.valueOf(new_value);
-                        viewModel.setCloudinessData(cloudiness);
+                        Integer cloudinessValue = Integer.valueOf(newValue);
+                        String error = WeatherValidator.validateCloudCover(cloudinessValue);
+                        if (error != null) {
+                            setFieldError(binding.editTextCloudiness, requireContext().getString(R.string.error_cloud_cover_range));
+                        } else {
+                            clearFieldError(binding.editTextCloudiness);
+                            viewModel.setCloudinessData(cloudinessValue);
+                        }
                     } catch (NumberFormatException e) {
-                        Log.e(TAG, "Invalid number format: " + new_value);
+                        Log.e(TAG, "Invalid number format: " + newValue);
                     }
                 } else {
+                    clearFieldError(binding.editTextCloudiness);
                     viewModel.setCloudinessData(null);
                 }
             }
-
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
         });
+    }
 
-        Integer wind_speed = viewModel.getWindSpeedData();
-        if (wind_speed != null) {
-            binding.editTextWindSpeed.setText(String.valueOf(wind_speed));
+    // ---- Wind speed ----
+
+    private void setupWindSpeedField() {
+        Integer windSpeed = viewModel.getWindSpeedData();
+        if (windSpeed != null) {
+            binding.editTextWindSpeed.setText(String.valueOf(windSpeed));
         }
-        binding.editTextWindSpeed.addTextChangedListener(new TextWatcher() {
+        binding.editTextWindSpeed.addTextChangedListener(new SimpleTextWatcher() {
             @Override
             public void afterTextChanged(Editable s) {
-                String new_value = s.toString();
-                if (!new_value.isEmpty()) {
+                String newValue = s.toString();
+                if (!newValue.isEmpty()) {
                     try {
-                        Integer wind_speed = Integer.valueOf(new_value);
-                        viewModel.setWindSpeedData(wind_speed);
+                        Integer windSpeedValue = Integer.valueOf(newValue);
+                        String error = WeatherValidator.validateWindSpeed(windSpeedValue);
+                        if (error != null) {
+                            setFieldError(binding.editTextWindSpeed, requireContext().getString(R.string.error_wind_speed_range));
+                        } else {
+                            clearFieldError(binding.editTextWindSpeed);
+                            viewModel.setWindSpeedData(windSpeedValue);
+                        }
                     } catch (NumberFormatException e) {
-                        Log.e(TAG, "Invalid number format: " + new_value);
+                        Log.e(TAG, "Invalid number format: " + newValue);
                     }
                 } else {
+                    clearFieldError(binding.editTextWindSpeed);
                     viewModel.setWindSpeedData(null);
                 }
             }
-
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
         });
+    }
 
-        String wind_direction = viewModel.getWindDirectionData();
-        if (wind_direction != null) {
-            binding.editTextWindDirection.setText(wind_direction);
-        }
-        binding.editTextWindDirection.addTextChangedListener(new TextWatcher() {
+    // ---- Wind direction ----
+
+    private void setupWindDirectionField() {
+        WindDirectionAdapter adapter = new WindDirectionAdapter(requireContext());
+        Spinner spinner = binding.spinnerWindDirection;
+        spinner.setAdapter(adapter);
+
+        // Set the current selection based on stored value
+        String currentDirection = viewModel.getWindDirectionData();
+        int currentPosition = adapter.getPositionForCode(currentDirection);
+        spinner.setSelection(currentPosition);
+
+        spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
-            public void afterTextChanged(Editable s) {
-                String new_value = s.toString();
-                if (!new_value.isEmpty()) {
-                    viewModel.setWindDirectionData(new_value);
-                } else {
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                String code = adapter.getCodeAtPosition(position);
+                if (code == null || code.isEmpty()) {
                     viewModel.setWindDirectionData(null);
+                } else {
+                    viewModel.setWindDirectionData(code);
                 }
             }
 
             @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            public void onNothingSelected(AdapterView<?> parent) {
+                // Do nothing
             }
         });
+    }
 
+    // ---- Atmospheric pressure ----
+
+    private void setupPressureField() {
         Integer pressure = viewModel.getPressureData();
         if (pressure != null) {
             binding.edittextPressure.setText(String.valueOf(pressure));
         }
-        binding.edittextPressure.addTextChangedListener(new TextWatcher() {
+        binding.edittextPressure.addTextChangedListener(new SimpleTextWatcher() {
             @Override
             public void afterTextChanged(Editable s) {
-                String new_value = s.toString();
-                if (!new_value.isEmpty()) {
+                String newValue = s.toString();
+                if (!newValue.isEmpty()) {
                     try {
-                        Integer pressure = Integer.valueOf(new_value);
-                        viewModel.setPressureData(pressure);
+                        Integer pressureValue = Integer.valueOf(newValue);
+                        String error = WeatherValidator.validateAtmosphericPressure(pressureValue);
+                        if (error != null) {
+                            setFieldError(binding.edittextPressure, requireContext().getString(R.string.error_atmospheric_pressure_min));
+                        } else {
+                            clearFieldError(binding.edittextPressure);
+                            viewModel.setPressureData(pressureValue);
+                        }
                     } catch (NumberFormatException e) {
-                        Log.e(TAG, "Invalid number format: " + new_value);
+                        Log.e(TAG, "Invalid number format: " + newValue);
                     }
                 } else {
+                    clearFieldError(binding.edittextPressure);
                     viewModel.setPressureData(null);
                 }
             }
-
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
         });
+    }
 
+    // ---- Humidity ----
+
+    private void setupHumidityField() {
         Integer humidity = viewModel.getHumidityData();
         if (humidity != null) {
             binding.editTextHumidity.setText(String.valueOf(humidity));
         }
-        binding.editTextHumidity.addTextChangedListener(new TextWatcher() {
+        binding.editTextHumidity.addTextChangedListener(new SimpleTextWatcher() {
             @Override
             public void afterTextChanged(Editable s) {
-                String new_value = s.toString();
-                if (!new_value.isEmpty()) {
+                String newValue = s.toString();
+                if (!newValue.isEmpty()) {
                     try {
-                        Integer humidity = Integer.valueOf(new_value);
-                        viewModel.setHumidityData(humidity);
+                        Integer humidityValue = Integer.valueOf(newValue);
+                        String error = WeatherValidator.validateHumidity(humidityValue);
+                        if (error != null) {
+                            setFieldError(binding.editTextHumidity, requireContext().getString(R.string.error_humidity_range));
+                        } else {
+                            clearFieldError(binding.editTextHumidity);
+                            viewModel.setHumidityData(humidityValue);
+                        }
                     } catch (NumberFormatException e) {
-                        Log.e(TAG, "Invalid number format: " + new_value);
+                        Log.e(TAG, "Invalid number format: " + newValue);
                     }
                 } else {
+                    clearFieldError(binding.editTextHumidity);
                     viewModel.setHumidityData(null);
                 }
             }
-
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
         });
+    }
 
+    // ---- Habitat ----
+
+    private void setupHabitatField() {
         String habitat = viewModel.getHabitatData();
         if (habitat != null) {
             binding.editTextHabitat.setText(habitat);
         }
-        binding.editTextHabitat.addTextChangedListener(new TextWatcher() {
+        binding.editTextHabitat.addTextChangedListener(new SimpleTextWatcher() {
             @Override
             public void afterTextChanged(Editable s) {
-                String new_value = s.toString();
-                if (!new_value.isEmpty()) {
-                    viewModel.setHabitatData(new_value);
+                String newValue = s.toString();
+                if (!newValue.isEmpty()) {
+                    viewModel.setHabitatData(newValue);
                 } else {
                     viewModel.setHabitatData(null);
                 }
             }
-
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
         });
+    }
 
+    // ---- Comment ----
+
+    private void setupCommentField() {
         String comment = viewModel.getCommentData();
         if (comment != null) {
             binding.editTextComment.setText(comment);
         }
-        binding.editTextComment.addTextChangedListener(new TextWatcher() {
+        binding.editTextComment.addTextChangedListener(new SimpleTextWatcher() {
             @Override
             public void afterTextChanged(Editable s) {
-                String new_value = s.toString();
-                if (!new_value.isEmpty()) {
-                    viewModel.setCommentData(new_value);
+                String newValue = s.toString();
+                if (!newValue.isEmpty()) {
+                    viewModel.setCommentData(newValue);
                 } else {
                     viewModel.setCommentData(null);
                 }
             }
-
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
         });
+    }
+
+    // ---- Validation visual helpers ----
+
+    /**
+     * Highlights the field in red and shows the error as a hint.
+     */
+    private void setFieldError(EditText editText, String error) {
+        editText.setHint(error);
+        editText.setHintTextColor(Color.RED);
+        editText.setTextColor(Color.RED);
+    }
+
+    /**
+     * Clears the error styling and restores the default hint.
+     */
+    private void clearFieldError(EditText editText) {
+        editText.setHintTextColor(defaultHintColor());
+        editText.setTextColor(defaultTextColor());
+        // Restore the original hint based on the field's tag or default
+        editText.setHint(R.string.empty);
+    }
+
+    private int defaultHintColor() {
+        // Use a neutral gray for hints
+        return Color.parseColor("#808080");
+    }
+
+    private int defaultTextColor() {
+        // Use the default text color from the theme
+        int textColor = 0;
+        try {
+            android.util.TypedValue typedValue = new android.util.TypedValue();
+            requireContext().getTheme().resolveAttribute(android.R.attr.textColorPrimary, typedValue, true);
+            textColor = typedValue.data;
+        } catch (Exception e) {
+            textColor = Color.BLACK;
+        }
+        return textColor;
     }
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         viewModel = new ViewModelProvider(requireActivity()).get(TimedCountViewModel.class);
+    }
+
+    /**
+     * A base TextWatcher that only requires implementing afterTextChanged.
+     */
+    private abstract static class SimpleTextWatcher implements TextWatcher {
+        @Override
+        public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+        @Override
+        public void onTextChanged(CharSequence s, int start, int before, int count) {}
     }
 }
