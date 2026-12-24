@@ -242,6 +242,7 @@ public class ObjectBoxHelper {
         try (Query<EntryDb> query = entryBox.query(
                 EntryDb_.uploaded.equal(false)
                         .or(EntryDb_.modified.equal(true))
+                        .or(EntryDb_.pendingDelete.equal(true))
         ).build()) {
             unsynced = query.count();
         }
@@ -250,6 +251,7 @@ public class ObjectBoxHelper {
         try (Query<TimedCountDb> query = timedBox.query(
                     TimedCountDb_.uploaded.equal(false)
                         .or(TimedCountDb_.modified.equal(true))
+                        .or(TimedCountDb_.pendingDelete.equal(true))
         ).build()) {
             unsynced = unsynced + query.count();
         }

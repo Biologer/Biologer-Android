@@ -15,22 +15,17 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.biologer.biologer.R;
-import org.biologer.biologer.SettingsManager;
 import org.biologer.biologer.adapters.LandingFragmentAdapter;
 import org.biologer.biologer.adapters.LandingFragmentItems;
 import org.biologer.biologer.helpers.ObjectBoxHelper;
-import org.biologer.biologer.network.RetrofitClient;
 import org.biologer.biologer.sql.EntryDb;
 import org.biologer.biologer.sql.TimedCountDb;
+import org.biologer.biologer.workers.DeleteRecordWorker;
 
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
 
 public abstract class BaseObservationListFragment extends Fragment {
 
@@ -217,37 +212,31 @@ public abstract class BaseObservationListFragment extends Fragment {
     }
 
     protected void sendDeleteRequestToServer(LandingFragmentItems item) {
-        Call<Void> call = null;
+        Long id = item.getLocalId();
+        if (id == null) return;
+
+        // Mark the record as pending deletion and queue a persistent, retryable
+        // DeleteRecordWorker. Upload workers skip pendingDelete records, so the
+        // DELETE can never race with a later upload of the same record, and the
+        // deletion survives app restarts and network failures.
         if (item.isTimedCount()) {
-            TimedCountDb timedCount = ObjectBoxHelper.getTimeCountById(item.getLocalId());
-            if (timedCount != null)
-                call = RetrofitClient.getService(SettingsManager.getDatabaseName())
-                        .deleteTimedCountObservation(timedCount.getServerId());
+            TimedCountDb timedCount = ObjectBoxHelper.getTimeCountById(id);
+            if (timedCount == null) return;
+            timedCount.setPendingDelete(true);
+            ObjectBoxHelper.setTimedCount(timedCount);
         } else {
-            EntryDb entry = ObjectBoxHelper.getObservationById(item.getLocalId());
-            if (entry != null)
-                call = RetrofitClient.getService(SettingsManager.getDatabaseName())
-                        .deleteFieldObservation(entry.getServerId());
+            EntryDb entry = ObjectBoxHelper.getObservationById(id);
+            if (entry == null) return;
+            entry.setPendingDelete(true);
+            ObjectBoxHelper.setObservation(entry);
         }
 
-        if (call != null) {
-            call.enqueue(new Callback<>() {
-                @Override
-                public void onResponse(@NonNull Call<Void> call, @NonNull Response<Void> response) {
-                    if (response.isSuccessful()) {
-                        deleteFromObjectBox(item, true);
-                    } else if (response.code() == 404 || response.code() == 403) {
-                        deleteFromObjectBox(item, true);
-                    } else {
-                        Toast.makeText(getContext(), "Error deleting (server).", Toast.LENGTH_SHORT).show();
-                    }
-                }
-                @Override
-                public void onFailure(@NonNull Call<Void> call, @NonNull Throwable t) {
-                    Log.e("BaseObservationList", "Network error deleting: " + t.getMessage());
-                }
-            });
-        }
+        DeleteRecordWorker.enqueue(
+                requireContext().getApplicationContext(),
+                item.isTimedCount()
+                        ? DeleteRecordWorker.TYPE_TIMED_COUNT
+                        : DeleteRecordWorker.TYPE_ENTRY,
+                id);
     }
 
     protected final ActivityResultLauncher<Intent> observationLauncher =

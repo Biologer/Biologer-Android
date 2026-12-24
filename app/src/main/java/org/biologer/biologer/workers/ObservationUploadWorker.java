@@ -20,6 +20,7 @@ import org.biologer.biologer.network.json.UploadFileResponse;
 import org.biologer.biologer.sql.EntryDb;
 import org.biologer.biologer.sql.ObservationActivityDb;
 import org.biologer.biologer.sql.PhotoDb;
+import org.biologer.biologer.sql.TimedCountDb;
 
 import java.io.File;
 import java.io.IOException;
@@ -57,25 +58,81 @@ public class ObservationUploadWorker extends Worker {
             return Result.success();
         }
 
+        // Records marked for deletion are handled by DeleteRecordWorker.
+        if (entry.isPendingDelete()) {
+            Log.i(TAG, "Entry " + entryId + " is marked for deletion, skipping upload.");
+            return Result.success();
+        }
+
+        // Verify the timed count this observation belongs to is in a sendable
+        // state: it must exist locally, must not be pending deletion, and must
+        // already have a server ID (otherwise the observation would be orphaned
+        // on the server without its timed count).
+        Long timedCountId = entry.getTimeCountId();
+        if (timedCountId != null) {
+            TimedCountDb timedCount = ObjectBoxHelper.getTimeCountById(timedCountId);
+            if (timedCount == null) {
+                Log.e(TAG, "Entry " + entryId + " references timed count " + timedCountId
+                        + " which is missing locally.");
+                return Result.failure(new Data.Builder()
+                        .putInt("error_code", 404)
+                        .putString("error_message", "Timed count is missing locally!")
+                        .build());
+            }
+            if (timedCount.isPendingDelete()) {
+                Log.i(TAG, "Timed count of entry " + entryId
+                        + " is marked for deletion, skipping upload.");
+                return Result.success();
+            }
+            if (timedCount.getServerId() == null) {
+                // The timed count has not been uploaded yet. Retry in the hope
+                // that a later sync will upload it first.
+                if (getRunAttemptCount() < 3) {
+                    Log.w(TAG, "Timed count of entry " + entryId
+                            + " has no server ID yet, retrying.");
+                    return Result.retry();
+                }
+                Log.e(TAG, "Timed count of entry " + entryId
+                        + " still has no server ID after retries.");
+                return Result.failure(new Data.Builder()
+                        .putInt("error_code", 0)
+                        .putString("error_message", "Timed count is not uploaded yet!")
+                        .build());
+            }
+        }
+
         try {
             // Part 1. Upload photos
             List<APIEntryPhotos> photosForApi = new ArrayList<>();
 
             for (PhotoDb photoDb : entry.photos) {
+                int photoLicense = (photoDb.getLicenseId() == null || photoDb.getLicenseId() == 0)
+                        ? ObjectBoxHelper.getImageLicense()
+                        : photoDb.getLicenseId();
+
                 if (photoDb.getServerId() > 0) {
                     // Image uploaded, sending its ID
                     APIEntryPhotos existingPhoto = new APIEntryPhotos();
                     existingPhoto.setId(photoDb.getServerId());
                     existingPhoto.setPath(null);
-                    int photoLicense = (photoDb.getLicenseId() == 0)
-                            ? ObjectBoxHelper.getImageLicense()
-                            : photoDb.getLicenseId();
                     existingPhoto.setLicense(photoLicense);
                     photosForApi.add(existingPhoto);
                     Log.d(TAG, "Image license. EntryDb=" + entry.getImageLicence()
                             + ", UserDb=" + ObjectBoxHelper.getImageLicense()
                             + ", PhotoDb=" + photoDb.getLicenseId());
                     Log.d(TAG, "Image already on server, sending ID: " + photoDb.getServerId());
+                } else if (isRecentlyUploaded(photoDb)) {
+                    // The file was uploaded before (uploads/photos) but the
+                    // observation itself did not sync yet. Reuse the server-side
+                    // path instead of uploading the file again — this avoids
+                    // orphan files on the server after repeated failed attempts.
+                    // The server removes uploaded files older than ~1 day, so
+                    // only recent uploads can be reused.
+                    APIEntryPhotos reusedPhoto = new APIEntryPhotos();
+                    reusedPhoto.setPath(photoDb.getServerPath());
+                    reusedPhoto.setLicense(photoLicense);
+                    photosForApi.add(reusedPhoto);
+                    Log.d(TAG, "Reusing already uploaded photo path: " + photoDb.getServerPath());
                 } else {
                     // New image, should be uploaded first
                     APIEntryPhotos newPhoto = uploadPhotoSync(photoDb);
@@ -115,7 +172,20 @@ public class ObservationUploadWorker extends Worker {
 
             if (response.isSuccessful() && response.body() != null) {
                 APIEntryResponse.Data responseData = response.body().getData();
-                Long serverId = responseData.getId();
+                Long serverId = responseData != null ? responseData.getId() : null;
+
+                if (serverId == null) {
+                    // Server accepted the request but returned no ID. Persist the
+                    // photo state we have, but do NOT mark the entry as uploaded —
+                    // otherwise the next edit would take the create path and
+                    // produce a duplicate observation on the server.
+                    ObjectBoxHelper.setObservation(entry);
+                    Log.e(TAG, "Server returned no ID for entry " + entryId);
+                    return Result.failure(new Data.Builder()
+                            .putInt("error_code", 0)
+                            .putString("error_message", "Server returned no observation ID!")
+                            .build());
+                }
 
                 // Part 1: Update the entry itself
                 entry.setServerId(serverId);
@@ -127,6 +197,11 @@ public class ObservationUploadWorker extends Worker {
                 if (photosFromServer != null && !photosFromServer.isEmpty()) {
 
                     for (PhotoDb localPhoto : entry.photos) {
+                        if (localPhoto.getLocalPath() == null || localPhoto.getLocalPath().isEmpty()) {
+                            // Photo has not been downloaded to this device yet,
+                            // nothing to match it against.
+                            continue;
+                        }
                         String localFileName = new File(localPhoto.getLocalPath()).getName();
 
                         for (APIEntryResponse.PhotoResponseData serverPhoto : photosFromServer) {
@@ -181,16 +256,11 @@ public class ObservationUploadWorker extends Worker {
                 return Result.failure(errorData);
             }
         } catch (IOException e) {
-            // Connection lost (Retry)
+            // Connection lost (Retry), consistent with TimeCountsUploadWorker:
+            // retry with exponential backoff instead of giving up after a few
+            // attempts, so records are not lost while the device is offline.
             Log.e(TAG, "Network connection lost during observation upload", e);
-            if (getRunAttemptCount() < 3) {
-                return Result.retry();
-            } else {
-                String error_message = e.getMessage();
-                return Result.failure(new Data.Builder()
-                        .putString("error_message", error_message)
-                        .build());
-            }
+            return Result.retry();
         } catch (Exception e) {
             // Handle 429 error for photo upload and reschedule the upload worker
             if (e.getMessage() != null && e.getMessage().equals("429")) {
@@ -212,6 +282,22 @@ public class ObservationUploadWorker extends Worker {
                     .build();
             return Result.failure(errorData);
         }
+    }
+
+    private static final long REUSED_UPLOAD_WINDOW_MS = 24 * 60 * 60 * 1000L;
+
+    /**
+     * True when the photo file was already uploaded to the server (uploads/photos)
+     * recently enough that the server still holds it (the server's uploads:clean
+     * job removes uploaded files older than ~1 day). Such photos are sent by path
+     * instead of being uploaded again.
+     */
+    private boolean isRecentlyUploaded(PhotoDb photoDb) {
+        return photoDb.getServerId() == 0
+                && photoDb.getServerPath() != null
+                && !photoDb.getServerPath().isEmpty()
+                && photoDb.getServerUploadedAt() > 0
+                && (System.currentTimeMillis() - photoDb.getServerUploadedAt()) < REUSED_UPLOAD_WINDOW_MS;
     }
 
     private APIEntryPhotos uploadPhotoSync(PhotoDb photo) throws Exception {
@@ -236,6 +322,15 @@ public class ObservationUploadWorker extends Worker {
             int license = (photo.getLicenseId() == null || photo.getLicenseId() == 0)
                     ? ObjectBoxHelper.getImageLicense()
                     : photo.getLicenseId();
+
+            // Persist the server-side path immediately. If the observation upload
+            // below fails, the next attempt can reuse this path instead of
+            // uploading the file again (see isRecentlyUploaded), which avoids
+            // orphan files piling up on the server.
+            photo.setServerPath(response.body().getFile());
+            photo.setServerUploadedAt(System.currentTimeMillis());
+            App.get().getBoxStore().boxFor(PhotoDb.class).put(photo);
+
             APIEntryPhotos uploadedPhoto = new APIEntryPhotos();
             uploadedPhoto.setPath(response.body().getFile());
             uploadedPhoto.setLicense(license);

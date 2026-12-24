@@ -56,6 +56,7 @@ import org.biologer.biologer.helpers.CsvExporter;
 import org.biologer.biologer.helpers.CsvTaxaLoader;
 import org.biologer.biologer.helpers.ObjectBoxHelper;
 import org.biologer.biologer.sql.UserDb;
+import org.biologer.biologer.workers.DeleteRecordWorker;
 import org.biologer.biologer.workers.UploadWorker;
 
 import java.util.List;
@@ -624,6 +625,10 @@ public class ActivityLanding extends AppCompatActivity implements NavigationView
     }
 
     public void uploadRecords() {
+        // Always retry deletions that are still pending (e.g. queued before the
+        // app was killed). Idempotent thanks to unique work names.
+        DeleteRecordWorker.enqueueForPendingDeletes(this);
+
         if (ObjectBoxHelper.getUnsyncedCount() > 0) {
             Log.d(TAG, "Uploading entries to the online database.");
             OneTimeWorkRequest request =

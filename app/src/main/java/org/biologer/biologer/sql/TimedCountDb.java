@@ -15,6 +15,10 @@ public class TimedCountDb {
     private Long serverId;
     private boolean uploaded;
     private boolean modified;
+    // True while a deletion of this timed count on the server is still pending
+    // (queued in DeleteRecordWorker). Upload workers skip such records so a
+    // DELETE never races with a later POST/PUT of the same record.
+    private boolean pendingDelete;
     private String startTime;
     private String endTime;
     private Integer countDurationMinutes;
@@ -293,6 +297,14 @@ public class TimedCountDb {
 
     public void setModified(boolean modified) {
         this.modified = modified;
+    }
+
+    public boolean isPendingDelete() {
+        return pendingDelete;
+    }
+
+    public void setPendingDelete(boolean pendingDelete) {
+        this.pendingDelete = pendingDelete;
     }
 
     public static void syncTimeCountFieldsFromData(TimedCountDb existing, TimedCountData serverData) {

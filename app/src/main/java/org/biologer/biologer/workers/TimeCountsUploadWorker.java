@@ -47,6 +47,20 @@ public class TimeCountsUploadWorker extends Worker {
             TimedCountDb timedCount = ObjectBoxHelper.getTimeCountById(timedCountId);
             if (timedCount == null) return Result.success();
 
+            // Records marked for deletion are handled by DeleteRecordWorker.
+            if (timedCount.isPendingDelete()) {
+                Log.i(TAG, "TimedCount " + timedCountId + " is marked for deletion, skipping upload.");
+                return Result.success();
+            }
+
+            // Idempotency guard: nothing to do if the record is already synced
+            // and hasn't been modified locally since. This also makes it safe to
+            // enqueue the same record more than once (e.g. overlapping triggers).
+            if (timedCount.isUploaded() && !timedCount.isModified()) {
+                Log.i(TAG, "TimedCount " + timedCountId + " already uploaded and not modified locally!");
+                return Result.success();
+            }
+
             APITimedCounts api = new APITimedCounts();
             api.getFromTimedCountDatabase(timedCount);
             Log.d(TAG, "TIME COUNT API start time: " + api.getStartTime());
@@ -73,8 +87,11 @@ public class TimeCountsUploadWorker extends Worker {
             }
 
             Response<APITimedCountsResponse> response;
-            if (timedCount.getServerId() != null && timedCount.isUploaded()) {
-                Log.d(TAG, "Time count modified, should reupload.");
+            // The server ID is the authoritative marker of "exists on the server".
+            // Do not also require the uploaded flag here: if the two ever diverge
+            // (migration, partial write), requiring both would create a duplicate.
+            if (timedCount.getServerId() != null) {
+                Log.d(TAG, "Time count exists on server, should update.");
                 response = RetrofitClient.getService(SettingsManager.getDatabaseName())
                         .updateTimedCount(timedCount.getServerId(), api)
                         .execute();
@@ -91,7 +108,20 @@ public class TimeCountsUploadWorker extends Worker {
             }
 
             if (response.isSuccessful() && response.body() != null) {
-                long newServerId = response.body().getData().getId();
+                Long newServerId = response.body().getData() != null
+                        ? response.body().getData().getId()
+                        : null;
+
+                if (newServerId == null) {
+                    // Server accepted the request but returned no ID. Do NOT mark
+                    // the record as uploaded, otherwise the next edit would take
+                    // the create path and produce a duplicate on the server.
+                    Log.e(TAG, "Server returned no ID for timed count " + timedCountId);
+                    return Result.failure(new Data.Builder()
+                            .putInt("error_code", 0)
+                            .putString("error_message", "Server returned no timed count ID!")
+                            .build());
+                }
 
                 timedCount.setServerId(newServerId);
                 timedCount.setUploaded(true);

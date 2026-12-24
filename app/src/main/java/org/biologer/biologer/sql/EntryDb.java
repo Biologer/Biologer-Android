@@ -23,6 +23,10 @@ public class EntryDb {
     private Long serverId;
     private boolean uploaded;
     private boolean modified;
+    // True while a deletion of this observation on the server is still pending
+    // (queued in DeleteRecordWorker). Upload workers skip such records so a
+    // DELETE never races with a later POST/PUT of the same record.
+    private boolean pendingDelete;
     private long taxonId;
     // TODO timedCoundId should be deleted in the future
     private Integer timedCoundId;
@@ -290,6 +294,14 @@ public class EntryDb {
         this.modified = modified;
     }
 
+    public boolean isPendingDelete() {
+        return pendingDelete;
+    }
+
+    public void setPendingDelete(boolean pendingDelete) {
+        this.pendingDelete = pendingDelete;
+    }
+
     public static EntryDb getEntryFieldsFromData(FieldObservationData data) {
         return new EntryDb(
                 0,
@@ -347,7 +359,15 @@ public class EntryDb {
         existing.setServerId(serverData.getId());
         existing.setTaxonId(serverData.getTaxonId() != null ? serverData.getTaxonId() : 0);
         existing.setTaxonSuggestion(serverData.getTaxonSuggestion());
-        existing.setTimeCountId(serverData.getTimeCountId());
+        // Never overwrite the local timeCountId (which stores the local ObjectBox ID
+        // of the timed count) with the server's timed_count_id. Only fill it in if it
+        // is missing, mapping the server ID to the local ObjectBox ID.
+        if (existing.getTimeCountId() == null && serverData.getTimeCountId() != null) {
+            long localTimedCountId = ObjectBoxHelper.getTimeCountIdFromServerId(serverData.getTimeCountId());
+            if (localTimedCountId != 0) {
+                existing.setTimeCountId(localTimedCountId);
+            }
+        }
         existing.setYear(String.valueOf(serverData.getYear()));
         existing.setMonth(String.valueOf(serverData.getMonth() - 1));
         existing.setDay(String.valueOf(serverData.getDay()));

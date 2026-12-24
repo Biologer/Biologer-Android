@@ -212,10 +212,10 @@ public class FragmentLanding extends BaseObservationListFragment {
                         }
 
                         if (workInfo.getState() == WorkInfo.State.FAILED) {
-                            long code = workInfo.getOutputData().getLong("error_code", 0);
+                            long errorCode = workInfo.getOutputData().getInt("error_code", 0);
                             String message = workInfo.getOutputData().getString("error_message");
-                            Toast.makeText(getContext(), "Error " + code + ": " + message, Toast.LENGTH_SHORT).show();
-                            Log.e(TAG, "Error " + code + ": " + message);
+                            Toast.makeText(getContext(), "Error " + errorCode + ": " + message, Toast.LENGTH_SHORT).show();
+                            Log.e(TAG, "Error " + errorCode + ": " + message);
                             failed++;
                         }
 
@@ -266,6 +266,31 @@ public class FragmentLanding extends BaseObservationListFragment {
                                 Toast.makeText(getContext(), getString(R.string.all_data_uploaded_successfully), Toast.LENGTH_SHORT).show();
                             }
                         }
+                    }
+                });
+
+        WorkManager.getInstance(requireContext())
+                .getWorkInfosByTagLiveData("DELETE_WORK")
+                .observe(getViewLifecycleOwner(), workInfos -> {
+                    if (workInfos == null || workInfos.isEmpty()) return;
+
+                    boolean deletedSomething = false;
+                    for (WorkInfo workInfo : workInfos) {
+                        if (workInfo.getState().isFinished() && !processedWorkerIds.contains(workInfo.getId())) {
+                            processedWorkerIds.add(workInfo.getId());
+                            if (workInfo.getState() == WorkInfo.State.SUCCEEDED) {
+                                deletedSomething = true;
+                            } else {
+                                Log.e(TAG, "Delete worker failed: " + workInfo.getId());
+                            }
+                        }
+                    }
+
+                    if (deletedSomething) {
+                        // Refresh the list so successfully deleted records disappear.
+                        // Records whose deletion failed permanently stay in the list
+                        // (marked pendingDelete) and will be retried on the next sync.
+                        reloadItemsForRecyclerView();
                     }
                 });
 

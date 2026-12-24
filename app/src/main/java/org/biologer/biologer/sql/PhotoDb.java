@@ -16,6 +16,10 @@ public class PhotoDb {
     private long serverId;
     private String author;
     private Integer licenseId;
+    // Epoch millis of the moment the file was uploaded to the server (uploads/photos),
+    // used to decide whether a previously uploaded path can still be reused instead of
+    // uploading the file again. The server cleans uploaded files older than ~1 day.
+    private long serverUploadedAt;
 
     public ToOne<EntryDb> entry;
 
@@ -81,5 +85,13 @@ public class PhotoDb {
 
     public void setLicenseId(Integer licenseId) {
         this.licenseId = licenseId;
+    }
+
+    public long getServerUploadedAt() {
+        return serverUploadedAt;
+    }
+
+    public void setServerUploadedAt(long serverUploadedAt) {
+        this.serverUploadedAt = serverUploadedAt;
     }
 }
