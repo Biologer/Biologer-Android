@@ -98,6 +98,7 @@ public class ActivityTimedCount extends AppCompatActivity implements FragmentTim
 
     private static final String TAG = "Biologer.TimedCount";
     private static final int REQUEST_LOCATION_PERMISSION = 1001;
+    private static final String STATE_FRAGMENT_VISIBLE = "IS_FRAGMENT_VISIBLE";
     private TaxonSearchHelper taxonSearchHelper;
     TaxonDb selectedTaxon = null;
     boolean taxonSelectedFromTheList = false;
@@ -143,6 +144,23 @@ public class ActivityTimedCount extends AppCompatActivity implements FragmentTim
 
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this);
         setupSpeciesAutocompleteEntry();
+
+        // On screen rotation the FragmentManager re-attaches the open fragment
+        // automatically, but the visibility state should be recovered.
+        if (savedInstanceState != null
+                && savedInstanceState.getBoolean(STATE_FRAGMENT_VISIBLE, false)
+                && getSupportFragmentManager().getBackStackEntryCount() > 0) {
+            is_fragment_visible = true;
+            binding.linearLayoutMain.setVisibility(View.GONE);
+            binding.fragmentContainerViewTimedCount.setVisibility(View.VISIBLE);
+            invalidateOptionsMenu();
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(STATE_FRAGMENT_VISIBLE, is_fragment_visible);
     }
 
     @SuppressLint("NotifyDataSetChanged")
