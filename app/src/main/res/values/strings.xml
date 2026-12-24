@@ -436,6 +436,8 @@
     <string name="duration">Duration:</string>
     <string name="channel_location">Location tracking</string>
     <string name="channel_location_description">Display notification while obtaining location for species counts.</string>
+    <string name="gps_quality_warning_notification">Poor GPS signal – the recorded route may be imprecise.</string>
+    <string name="gps_quality_warning_message">GPS accuracy has been worse than 50 m for more than 2 minutes. The recorded route may be imprecise due to poor GPS signal, older device hardware, or cloud/tree cover.</string>
     <string name="timed_count_finished">Timed count completed! You can not check, edit and save your data.</string>
     <string name="error_fetching_user_data">Could not get user data: data is null.</string>
     <string name="error_fetching_user_data1">Could not get user data: response is null.</string>

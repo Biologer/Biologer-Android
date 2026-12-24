@@ -53,10 +53,30 @@ public class LocationTrackingService extends Service {
     public static final String CENTROID_LATITUDE = "centroid_latitude";
     public static final String CENTROID_LONGITUDE = "centroid_longitude";
     public static final String GEOMETRY_LINESTRING_WKT = "geometry_linestring_wkt";
-    private static final float MIN_DISTANCE_METERS = 50.0f; // Only record if moved at least 50m – ButterflyCount compatible
-    private static final float MAX_ACCURACY_METERS = 25.0f; // Discard points with precision worse than 25m
+    public static final String ACTION_GPS_QUALITY_WARNING = "org.biologer.biologer.action.GPS_QUALITY_WARNING";
+    public static final String GPS_QUALITY_MESSAGE = "gps_quality_message";
+    // ButterflyCount compatibility: the trail is recorded densely (a new point
+    // every 5m) and the standardized metrics below are derived from it. The 50m
+    // threshold used in ButterflyCount collapsed slow counts to 1-2 points and
+    // zeroed out the area, so it is no longer used as the recording filter.
+    private static final float MIN_DISTANCE_METERS = 5.0f;
+    // Discard points with precision worse than 25m when recording the trail.
+    private static final float MAX_ACCURACY_METERS = 25.0f;
+    // Instead of failing silently, warn the user when GPS accuracy stays worse
+    // than this threshold for an extended period (e.g. older device hardware,
+    // cloud or tree cover), which degrades the whole recorded route.
+    private static final float POOR_GPS_ACCURACY_THRESHOLD_METERS = 50.0f;
+    private static final long POOR_GPS_WARNING_DURATION_MS = 2 * 60 * 1000L;
+    // Half-width of the corridor used for the EBMS/ButterflyCount area formula:
+    // area = route_length x 2.5 x 2 (a 5m-wide strip along the walked line).
+    private static final double AREA_CORRIDOR_HALF_WIDTH_METERS = 2.5;
     private Location lastAcceptedLocation = null;
     private boolean isTracking = true;
+    // Tracks a sustained poor GPS episode (accuracy worse than
+    // POOR_GPS_ACCURACY_THRESHOLD_METERS) for the user warning below.
+    private long poorGpsSince = 0; // 0 = no ongoing poor-GPS episode
+    private boolean poorGpsWarningActive = false; // warning already shown for the current episode
+    private boolean gpsQualityWarning = false; // reflected in the foreground notification
     private FusedLocationProviderClient fusedLocationClient;
     private LocationCallback locationCallback;
     private final List<UTMPoint> routeUtmPoints = new ArrayList<>();
@@ -77,6 +97,10 @@ public class LocationTrackingService extends Service {
                 if (!isTracking) return;
 
                 for (Location location : locationResult.getLocations()) {
+                    // Evaluate raw GPS quality for every fix, including the ones
+                    // that will be discarded by the accuracy filter below.
+                    evaluateGpsQuality(location);
+
                     if (location.hasAccuracy() && location.getAccuracy() > MAX_ACCURACY_METERS) {
                         Log.w(TAG, "Location discarded: Accuracy (" + location.getAccuracy() +
                                 "m) is worse than " + MAX_ACCURACY_METERS + "m.");
@@ -149,11 +173,56 @@ public class LocationTrackingService extends Service {
     }
 
     private Notification createNotification() {
+        String contentText = gpsQualityWarning
+                ? getString(R.string.gps_quality_warning_notification)
+                : "GPS tracking is running...";
         return new NotificationCompat.Builder(this, "biologer_location")
                 .setContentTitle("Tracking route")
-                .setContentText("GPS tracking is running...")
+                .setContentText(contentText)
                 .setSmallIcon(R.drawable.ic_notification_location)
                 .build();
+    }
+
+    /**
+     * Detects a sustained poor GPS signal: if accuracy stays worse than
+     * POOR_GPS_ACCURACY_THRESHOLD_METERS for POOR_GPS_WARNING_DURATION_MS, the
+     * user is warned once (foreground notification update + broadcast, e.g. to
+     * show a toast) that the recorded route may be imprecise. The episode is
+     * reset once accuracy recovers, so a later degradation can warn again.
+     */
+    private void evaluateGpsQuality(Location location) {
+        if (!location.hasAccuracy()) {
+            return; // Unknown accuracy - neither start nor reset an episode.
+        }
+
+        if (location.getAccuracy() > POOR_GPS_ACCURACY_THRESHOLD_METERS) {
+            long now = System.currentTimeMillis();
+            if (poorGpsSince == 0) {
+                poorGpsSince = now;
+            } else if (!poorGpsWarningActive
+                    && now - poorGpsSince >= POOR_GPS_WARNING_DURATION_MS) {
+                poorGpsWarningActive = true;
+                gpsQualityWarning = true;
+                String message = getString(R.string.gps_quality_warning_message);
+                Log.w(TAG, "Poor GPS signal for over "
+                        + (POOR_GPS_WARNING_DURATION_MS / 60000) + " minutes: " + message);
+                // Refresh the foreground notification so the warning is also
+                // visible when Biologer is in the background.
+                startForeground(1, createNotification());
+                // Notify the activity (e.g. to show a toast).
+                Intent warningIntent = new Intent(ACTION_GPS_QUALITY_WARNING);
+                warningIntent.putExtra(GPS_QUALITY_MESSAGE, message);
+                LocalBroadcastManager.getInstance(this).sendBroadcast(warningIntent);
+            }
+        } else {
+            // Accuracy recovered - reset the episode so it can be re-warned later.
+            poorGpsSince = 0;
+            poorGpsWarningActive = false;
+            if (gpsQualityWarning) {
+                gpsQualityWarning = false;
+                startForeground(1, createNotification());
+            }
+        }
     }
 
     @Override
@@ -223,30 +292,19 @@ public class LocationTrackingService extends Service {
         return null;
     }
 
-    // Calculate area in square meters from UTM coordinates
+    /**
+     * Calculate the counted area in square meters using the EBMS/ButterflyCount
+     * standard: a corridor of 2.5 m on each side of the walked line, i.e.
+     * area = route_length x 2.5 x 2. This is robust for slow, sparse or
+     * self-intersecting routes, unlike closing the trail into a polygon which
+     * degenerated to 0 (or wildly inflated values) for a 15 minute walk.
+     */
     public double calculateArea() {
-        if (routeUtmPoints.size() < 3) {
-            return 0.0; // A polygon needs at least 3 vertices
+        // No measurable movement means no area.
+        if (routeUtmPoints.size() < 2) {
+            return 0.0;
         }
-
-        // Use JTS to create a polygon and calculate its area.
-        GeometryFactory geometryFactory = new GeometryFactory(new PrecisionModel(), 0);
-
-        // Convert your UTM Points to JTS Coordinates
-        Coordinate[] coordinates = new Coordinate[routeUtmPoints.size() + 1];
-        for (int i = 0; i < routeUtmPoints.size(); i++) {
-            UTMPoint utmPoint = routeUtmPoints.get(i);
-            coordinates[i] = new Coordinate(utmPoint.easting, utmPoint.northing);
-        }
-        // Close the polygon by adding the first point again
-        coordinates[routeUtmPoints.size()] = new Coordinate(routeUtmPoints.get(0).easting, routeUtmPoints.get(0).northing);
-
-        LinearRing shell = geometryFactory.createLinearRing(coordinates);
-        Polygon polygon = geometryFactory.createPolygon(shell);
-
-        // The getArea() method of a JTS polygon returns the area in the units of the
-        // coordinate system, which is square meters for UTM.
-        return polygon.getArea();
+        return calculateDistance() * AREA_CORRIDOR_HALF_WIDTH_METERS * 2.0;
     }
 
     // Calculate total walked distance in meters from UTM coordinates

@@ -697,6 +697,7 @@ public class ActivityTimedCount extends AppCompatActivity implements FragmentTim
         IntentFilter filter = new IntentFilter();
         filter.addAction(LocationTrackingService.ACTION_LOCATION_UPDATE);
         filter.addAction(LocationTrackingService.ACTION_ROUTE_RESULT);
+        filter.addAction(LocationTrackingService.ACTION_GPS_QUALITY_WARNING);
         LocalBroadcastManager.getInstance(this).registerReceiver(locationReceiver, filter);
     }
 
@@ -1162,6 +1163,13 @@ public class ActivityTimedCount extends AppCompatActivity implements FragmentTim
                     viewModel.setCentroidLongitude(centroidLongitude);
                     viewModel.setCentroidLatitude(centroidLatitude);
                     viewModel.setGeometry(geometry);
+                } else if (intent.getAction().equals(LocationTrackingService.ACTION_GPS_QUALITY_WARNING)) {
+                    // Sustained poor GPS signal - warn the user that the route may be imprecise.
+                    String message = intent.getStringExtra(LocationTrackingService.GPS_QUALITY_MESSAGE);
+                    if (message == null) {
+                        message = getString(R.string.gps_quality_warning_message);
+                    }
+                    Toast.makeText(ActivityTimedCount.this, message, Toast.LENGTH_LONG).show();
                 }
             }
         }
