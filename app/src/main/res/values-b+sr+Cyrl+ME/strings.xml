@@ -46,9 +46,7 @@
     <string name="help">Помоћ</string>
 
     <string name="textAbout">Биологер је апликација коју покреће слободан софтвер, издат је под МИТ лиценцом и направљен како би прикупљао податке о биодиверзитету на подручју Источне Европе.</string>
-    <string name="textAbout1">Биологер је развијен захваљујући средствима Рафорд фондације за мале грантове (пројекти бр. 20507-B и 24652-B) и МАВА фондације (пројекат бр. 15097).</string>
     <string name="version">"Издање: "</string>
-    <string name="textAbout2">"За више информација о биологеру, посјетите нашу веб страницу: "</string>
 
     <string name="currently_logged_data">"Тренутно сте пријављени на базу података:"</string>
     <string name="logout_from_biologer">Да ли желите да се одјавите из ове Биологерове базе података?</string>
@@ -222,7 +220,6 @@
     <string name="message_should_download">Означили сте нову таксономску групу коју Биологер треба да преузме са мреже. Препоручујемо да то урадите одмах, али можете освјежити цијелу листу из Подешавања, када дођете до стабилне мреже.</string>
     <string name="download">Преузми</string>
     <string name="serbian_flag">Црногорска застава</string>
-    <string name="biologer_org_url">https://biologer.org</string>
     <string name="flag_image">Слика са заставом</string>
     <string name="export_licence_10">CC BY-SA 4.0</string>
     <string name="export_licence_20">CC BY-SA-NC 4.0</string>
@@ -475,6 +472,8 @@
     <string name="duration">Трајање:</string>
     <string name="channel_location">Праћење локације</string>
     <string name="channel_location_description">Приказује обавјештење док прикупља локацију током бројања врста.</string>
+    <string name="gps_quality_warning_notification">Слаб GPS сигнал – снимљена рута може бити нетачна.</string>
+    <string name="gps_quality_warning_message">GPS прецизност је била лоша од 50 м дуже од 2 минута. Снимљена рута може бити нетачна због слабог GPS сигнала, старијег хардвера уређаја или облачности/крошње дрвећа.</string>
     <string name="timed_count_finished">Временско бројање је завршено! Сада можете да провјерите, уредите или сачувате ваше податке.</string>
     <string name="error_fetching_user_data">Не могу да добијем податке о кориснику: подаци су празни.</string>
     <string name="error_fetching_user_data1">Не могу да добијем податке о кориснику: одговор је празан.</string>

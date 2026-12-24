@@ -52,9 +52,7 @@
 
     <!--About-->
     <string name="textAbout">Biologer je aplikacija koju pokreće slobodan softver, izdat je pod MIT licencom i napravljen kako bi prikupljao podatke o biodiverzitetu na području Istočne Evrope.</string>
-    <string name="textAbout1">Biologer je razvijen zahvaljujući sredstvima Raford fondacije za male grantove (projekti br. 20507-B i 24652-B) i MAVA fondacije (projekat br. 15097).</string>
     <string name="version">"Izdanje: "</string>
-    <string name="textAbout2">"Za više informacija o biologeru, posetite našu veb stranicu: "</string>
 
     <!--Logout-->
     <string name="currently_logged_data">"Trenutno ste prijavljeni na bazu podataka:"</string>
@@ -231,7 +229,6 @@
     <string name="message_should_download">Označili ste novu taksonomsku grupu koju Biologer treba da preuzme sa mreže. Preporučujemo da to uradite odmah, ali možete osvežiti celu listu iz Podešavanja, kada dođete do stabilne mreže.</string>
     <string name="download">Preuzmi</string>
     <string name="serbian_flag">Srpska zastava</string>
-    <string name="biologer_org_url">https://biologer.org</string>
     <string name="flag_image">Slika sa zastavom</string>
     <string name="export_licence_10">CC BY-SA 4.0</string>
     <string name="export_licence_20">CC BY-SA-NC 4.0</string>
@@ -454,6 +451,8 @@
     <string name="duration">Trajanje:</string>
     <string name="channel_location">Praćenje lokacije</string>
     <string name="channel_location_description">Prikazuje obaveštenje dok prikuplja lokaciju tokom brojanja vrsta.</string>
+    <string name="gps_quality_warning_notification">Slab GPS signal – snimljena ruta može biti netačna.</string>
+    <string name="gps_quality_warning_message">GPS preciznost je bila lošija od 50 m duže od 2 minuta. Snimljena ruta može biti netačna zbog slabog GPS signala, starijeg hardvera uređaja ili oblačnosti/krošanja drveća.</string>
     <string name="timed_count_finished">Vremensko brojanje je završeno! Sada možete da proverite, uredite ili sačuvate vaše podatke.</string>
     <string name="error_fetching_user_data">Ne mogu da dobijem podatke o korisniku: podaci su prazni.</string>
     <string name="error_fetching_user_data1">Ne mogu da dobijem podatke o korisniku: odgovor je prazan.</string>
