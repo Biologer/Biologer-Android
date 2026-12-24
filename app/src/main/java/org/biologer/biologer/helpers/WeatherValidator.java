@@ -38,6 +38,9 @@ public class WeatherValidator {
     private static final int PERCENTAGE_MAX = 100;
     private static final int PRESSURE_MIN = 0;
     private static final int DURATION_MIN = 0;
+    /** Realistic Earth surface temperature range in °C (record low: -89.2, record high: 56.7). */
+    private static final double TEMPERATURE_MIN = -90.0;
+    private static final double TEMPERATURE_MAX = 60.0;
 
     /**
      * Validates a single wind direction string.
@@ -98,6 +101,20 @@ public class WeatherValidator {
     }
 
     /**
+     * Validates temperature against realistic Earth surface values.
+     *
+     * @param temperature the value to check (may be null)
+     * @return null if valid, or an error message string
+     */
+    public static String validateTemperature(Double temperature) {
+        if (temperature == null) return null;
+        if (temperature < TEMPERATURE_MIN || temperature > TEMPERATURE_MAX) {
+            return "Temperature must be between -90°C and 60°C";
+        }
+        return null;
+    }
+
+    /**
      * Validates atmospheric pressure.
      *
      * @param pressure the value to check (may be null)
@@ -135,6 +152,7 @@ public class WeatherValidator {
      * @param cloudCover        current cloud cover value
      * @param atmosphericPressure current atmospheric pressure value
      * @param countDuration     current count duration value
+     * @param temperature       current temperature value
      * @return a map of field names to error messages; empty if all valid
      */
     public static Map<String, String> validateAll(
@@ -143,10 +161,12 @@ public class WeatherValidator {
             Integer humidity,
             Integer cloudCover,
             Integer atmosphericPressure,
-            Integer countDuration
+            Integer countDuration,
+            Double temperature
     ) {
         LinkedHashMap<String, String> errors = new LinkedHashMap<>();
 
+        putIfNotNull(errors, "temperature", validateTemperature(temperature));
         putIfNotNull(errors, "wind_direction", validateWindDirection(windDirection));
         putIfNotNull(errors, "wind_speed", validateWindSpeed(windSpeed));
         putIfNotNull(errors, "humidity", validateHumidity(humidity));
@@ -168,6 +188,7 @@ public class WeatherValidator {
      * @param cloudCover          current cloud cover value
      * @param atmosphericPressure current atmospheric pressure value
      * @param countDuration       current count duration value
+     * @param temperature         current temperature value
      * @return a map of field names to localized error messages; empty if all valid
      */
     public static Map<String, String> validateAllLocalized(
@@ -177,11 +198,15 @@ public class WeatherValidator {
             Integer humidity,
             Integer cloudCover,
             Integer atmosphericPressure,
-            Integer countDuration
+            Integer countDuration,
+            Double temperature
     ) {
         LinkedHashMap<String, String> errors = new LinkedHashMap<>();
 
         String err;
+        err = validateTemperature(temperature);
+        if (err != null) errors.put("temperature", context.getString(R.string.error_temperature_range));
+
         err = validateWindDirection(windDirection);
         if (err != null) errors.put("wind_direction", context.getString(R.string.error_wind_direction_invalid));
 

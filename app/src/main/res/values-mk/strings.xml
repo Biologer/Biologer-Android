@@ -541,6 +541,7 @@
 
     <!-- Validation errors -->
     <string name="validation_errors">Грешки при валидација</string>
+    <string name="error_temperature_range">Температурата мора да биде помеѓу -90°C и 60°C</string>
     <string name="error_wind_direction_invalid">Неважечки правец на ветерот. Изберете од паѓачкото мени.</string>
     <string name="error_wind_speed_range">Брзината на ветерот мора да биде помеѓу 0 и 12 (Бауфорова скала)</string>
     <string name="error_humidity_range">Влажността мора да биде помеѓу 0 и 100%</string>
@@ -550,12 +551,12 @@
 
     <!-- Wind direction labels -->
     <string name="wind_direction_empty">—</string>
-    <string name="wind_n">С (Север)</string>
-    <string name="wind_ne">СИ (Североисток)</string>
-    <string name="wind_e">И (Исток)</string>
-    <string name="wind_se">ЈИ (Југоисток)</string>
-    <string name="wind_s">Ј (Југ)</string>
-    <string name="wind_sw">ЈЗ (Југозапад)</string>
-    <string name="wind_w">З (Запад)</string>
-    <string name="wind_nw">СЗ (Северозапад)</string>
+    <string name="wind_n">Север</string>
+    <string name="wind_ne">Североисток</string>
+    <string name="wind_e">Исток</string>
+    <string name="wind_se">Југоисток</string>
+    <string name="wind_s">Југ</string>
+    <string name="wind_sw">Југозапад</string>
+    <string name="wind_w">Запад</string>
+    <string name="wind_nw">Северозапад</string>
 </resources>

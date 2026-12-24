@@ -71,8 +71,10 @@ public class WindDirectionAdapter extends BaseAdapter {
         if (convertView == null) {
             textView = new TextView(context);
             textView.setTextSize(18);
-            int padding = (int) (16 * context.getResources().getDisplayMetrics().density);
-            textView.setPadding(padding, padding / 2, padding, padding / 2);
+            textView.setGravity(android.view.Gravity.END | android.view.Gravity.CENTER_VERTICAL);
+            int paddingH = (int) (8 * context.getResources().getDisplayMetrics().density);
+            int paddingV = (int) (4 * context.getResources().getDisplayMetrics().density);
+            textView.setPadding(paddingH, paddingV, paddingH, paddingV);
         } else {
             textView = (TextView) convertView;
         }

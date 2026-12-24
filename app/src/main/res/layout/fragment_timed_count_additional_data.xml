@@ -173,6 +173,7 @@
             android:id="@+id/spinnerWindDirection"
             android:layout_gravity="center_vertical"
             android:gravity="end"
+            android:background="@null"
             android:spinnerMode="dropdown" />
     </LinearLayout>
 

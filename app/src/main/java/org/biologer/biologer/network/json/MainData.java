@@ -11,7 +11,7 @@ public class MainData {
         return temp;
     }
 
-    public void setTemp(long temp) {
+    public void setTemp(double temp) {
         this.temp = temp;
     }
 

@@ -540,6 +540,7 @@
 
     <!-- Validation errors -->
     <string name="validation_errors">Érvényesítési hibák</string>
+    <string name="error_temperature_range">A hőmérsékletnek -90°C és 60°C között kell lennie</string>
     <string name="error_wind_direction_invalid">Érvénytelen szélirány. Válasszon a legördülő menüből.</string>
     <string name="error_wind_speed_range">A szélsebesség 0 és 12 között kell legyen (Beaufort-skála)</string>
     <string name="error_humidity_range">A páratartalom 0 és 100% között kell legyen</string>
@@ -549,12 +550,12 @@
 
     <!-- Wind direction labels -->
     <string name="wind_direction_empty">—</string>
-    <string name="wind_n">É (Észak)</string>
-    <string name="wind_ne">ÉK (Északkelet)</string>
-    <string name="wind_e">K (Kelet)</string>
-    <string name="wind_se">DK (Délkelet)</string>
-    <string name="wind_s">D (Dél)</string>
-    <string name="wind_sw">DNy (Dél-nyugat)</string>
-    <string name="wind_w">Ny (Nyugat)</string>
-    <string name="wind_nw">ÉNy (Észak-nyugat)</string>
+    <string name="wind_n">Észak</string>
+    <string name="wind_ne">Északkelet</string>
+    <string name="wind_e">Kelet</string>
+    <string name="wind_se">Délkelet</string>
+    <string name="wind_s">Dél</string>
+    <string name="wind_sw">Dél-nyugat</string>
+    <string name="wind_w">Nyugat</string>
+    <string name="wind_nw">Észak-nyugat</string>
 </resources>

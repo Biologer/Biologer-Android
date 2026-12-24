@@ -58,7 +58,8 @@ public class TimeCountsUploadWorker extends Worker {
                     api.getHumidityPercentage(),
                     api.getCloudCoverPercentage(),
                     api.getAtmosphericPressureHPa(),
-                    api.getCountDurationMinutes()
+                    api.getCountDurationMinutes(),
+                    api.getTemperatureCelsius()
             );
             if (!validationErrors.isEmpty()) {
                 String errorMsg = formatValidationErrors(validationErrors);

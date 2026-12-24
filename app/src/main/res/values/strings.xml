@@ -534,6 +534,7 @@
         <item quantity="other">%d entries deleted.</item>
     </plurals>
     <string name="validation_errors">Validation Errors</string>
+    <string name="error_temperature_range">Temperature must be between -90°C and 60°C</string>
     <string name="error_wind_direction_invalid">Invalid wind direction selected. Please choose from the dropdown.</string>
     <string name="error_wind_speed_range">Wind speed must be between 0 and 12 (Beaufort scale)</string>
     <string name="error_humidity_range">Humidity must be between 0 and 100%%</string>
@@ -543,12 +544,12 @@
 
     <!-- Wind direction localized labels -->
     <string name="wind_direction_empty">—</string>
-    <string name="wind_n">N (North)</string>
-    <string name="wind_ne">NE (Northeast)</string>
-    <string name="wind_e">E (East)</string>
-    <string name="wind_se">SE (Southeast)</string>
-    <string name="wind_s">S (South)</string>
-    <string name="wind_sw">SW (Southwest)</string>
-    <string name="wind_w">W (West)</string>
-    <string name="wind_nw">NW (Northwest)</string>
+    <string name="wind_n">North</string>
+    <string name="wind_ne">Northeast</string>
+    <string name="wind_e">East</string>
+    <string name="wind_se">Southeast</string>
+    <string name="wind_s">South</string>
+    <string name="wind_sw">Southwest</string>
+    <string name="wind_w">West</string>
+    <string name="wind_nw">Northwest</string>
 </resources>

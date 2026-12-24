@@ -61,8 +61,13 @@ public class FragmentTimedCountAdditionalData extends Fragment {
                 if (!newValue.isEmpty()) {
                     try {
                         Double temperature = Double.valueOf(newValue);
-                        viewModel.setTemperatureData(temperature);
-                        clearFieldError(binding.editTextTemperature);
+                        String error = WeatherValidator.validateTemperature(temperature);
+                        if (error != null) {
+                            setFieldError(binding.editTextTemperature, requireContext().getString(R.string.error_temperature_range));
+                        } else {
+                            clearFieldError(binding.editTextTemperature);
+                            viewModel.setTemperatureData(temperature);
+                        }
                     } catch (NumberFormatException e) {
                         Log.e(TAG, "Invalid number format: " + newValue);
                     }

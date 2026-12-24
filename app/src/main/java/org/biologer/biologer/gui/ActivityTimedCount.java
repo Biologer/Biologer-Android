@@ -756,7 +756,8 @@ public class ActivityTimedCount extends AppCompatActivity implements FragmentTim
                 viewModel.getHumidityData(),
                 viewModel.getCloudinessData().getValue(),
                 viewModel.getPressureData(),
-                viewModel.getCountDuration()
+                viewModel.getCountDuration(),
+                viewModel.getTemperatureData().getValue()
         );
         if (!validationErrors.isEmpty()) {
             StringBuilder errorMsg = new StringBuilder();
@@ -912,14 +913,23 @@ public class ActivityTimedCount extends AppCompatActivity implements FragmentTim
                         public void onResponse(@NonNull Call<WeatherResponse> call, @NonNull Response<WeatherResponse> response) {
                             if (response.isSuccessful() && response.body() != null) {
                                 Log.d(TAG, "Weather response successful");
-                                viewModel.setTemperatureData(response.body().getMain().getTemp());
-                                viewModel.setCloudinessData(response.body().getClouds().getCloudiness());
-                                viewModel.setPressureData(response.body().getMain().getPressure());
-                                viewModel.setHumidityData(response.body().getMain().getHumidity());
-                                viewModel.setWindSpeedData(
-                                        WeatherUtils.getBeaufortScale(response.body().getWind().getSpeed()));
-                                viewModel.setWindDirectionData(
-                                        WeatherUtils.getWindDirection(response.body().getWind().getDeg()));
+                                WeatherResponse weather = response.body();
+
+                                // Safely extract weather data, guarding against null nested objects
+                                if (weather.getMain() != null) {
+                                    viewModel.setTemperatureData(weather.getMain().getTemp());
+                                    viewModel.setPressureData(weather.getMain().getPressure());
+                                    viewModel.setHumidityData(weather.getMain().getHumidity());
+                                }
+                                if (weather.getClouds() != null) {
+                                    viewModel.setCloudinessData(weather.getClouds().getCloudiness());
+                                }
+                                if (weather.getWind() != null) {
+                                    viewModel.setWindSpeedData(
+                                            WeatherUtils.getBeaufortScale(weather.getWind().getSpeed()));
+                                    viewModel.setWindDirectionData(
+                                            WeatherUtils.getWindDirection(weather.getWind().getDeg()));
+                                }
 
                                 Log.d(TAG,"Temperature: " + viewModel.getTemperatureData().getValue() +
                                         ", Clouds: " + viewModel.getCloudinessData().getValue() +
