@@ -15,8 +15,8 @@ android {
         applicationId "org.biologer.biologer"
         minSdk 24
         targetSdk 37
-        versionCode 265
-        versionName '5.2.15'
+        versionCode 266
+        versionName '5.2.16'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
 

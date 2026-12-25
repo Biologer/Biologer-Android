@@ -12,7 +12,7 @@
 17,1,"Tvrdokrilci","Beetles","Kornjaši","Tvrdokrilci","Тврдокрилци","Tvrdokrilci"
 18,1,"Noćni leptiri","Moths","Noćni leptiri","Noćni leptiri","Ноћни лептири","Noćni leptiri"
 19,0,"Sisari","Mammals","Sisavci","Sisari","Сисари","Sisari"
-20,19,"Sisari","Mammals","Sisavci","Sisari","Сисари","Sisari"
+20,19,"Svi sisari","All mammals","Svi sisavci","Svi sisari","Сви сисари","Svi sisari"
 21,1,"Pravokrilci","Crickets and grasshoppers","Ravnokrilci","Pravokrilci","Правокрилци","Pravokrilci"
 23,1,"Stjenice","True bugs","Stjenice","Stjenice","Стенице","Stenice"
 24,1,"Bogomoljke","Mantises","Bogomoljke","Bogomoljke","Богомољке","Bogomoljke"
@@ -43,3 +43,4 @@
 51,1,"Mrežokrilci","Net-winged insects","Mrežokrilci","Mrežokrilci","Мрежокрилци","Mrežokrilci"
 53,0,"Ostali beskičmenjaci","","","Ostali beskičmenjaci","Остали бескичмењаци","Ostali beskičmenjaci"
 54,53,"Pauci","","","Pauci","Пауци","Pauci"
+55,19,"Krupne zvijeri","Large carnivors","Krupne zvijeri","Krupne zvijeri","Крупне звери","Krupne zveri"
