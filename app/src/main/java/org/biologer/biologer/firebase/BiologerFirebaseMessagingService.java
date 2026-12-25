@@ -74,10 +74,12 @@ public class BiologerFirebaseMessagingService extends FirebaseMessagingService {
                 if ("all".equals(id)) {
                     Log.d(TAG, "All notifications are now marked as read on the server side.");
                     NotificationsHelper.deleteAllNotificationsLocally(this);
+                    NotificationsHelper.cancelObservationNotifications(this);
                 } else {
                     Log.d(TAG, "Notification " + id + " is now marked as read on the server side.");
                     NotificationsHelper.deletePhotosFromNotification(this, id);
                     NotificationsHelper.deleteNotificationFromObjectBox(id);
+                    NotificationsHelper.cancelObservationNotification(this, id);
                 }
                 Intent intent = new Intent(NotificationSyncWorker.ACTION_NOTIFICATIONS_UPDATED);
                 LocalBroadcastManager.getInstance(this).sendBroadcast(intent);
@@ -217,7 +219,8 @@ public class BiologerFirebaseMessagingService extends FirebaseMessagingService {
         String body = translation.optString("message", getString(R.string.notification_text));
 
         // Default value if announcement ID does not exist
-        int notificationId = (int) (System.currentTimeMillis() % 100000);
+        int notificationId = NotificationsHelper.announcementNotificationId(
+                "announcement_" + System.currentTimeMillis());
 
         // Setup Intent to launch ActivityAnnouncement with the remote ID
         Intent intent = new Intent(this, ActivityAnnouncement.class);
@@ -227,7 +230,7 @@ public class BiologerFirebaseMessagingService extends FirebaseMessagingService {
             if (announcementId != null) {
                 intent.putExtra("announcement_id", announcementId);
                 Log.d(TAG, "Putting announcement ID to the bundle: " + announcementId);
-                notificationId = announcementId.hashCode();
+                notificationId = NotificationsHelper.announcementNotificationId(announcementId);
             }
         }
 
@@ -270,7 +273,7 @@ public class BiologerFirebaseMessagingService extends FirebaseMessagingService {
                 intent.putExtra("from_recycler_view", false);
                 Log.d(TAG, "Putting real notification ID to the bundle: " + realId);
 
-                int notificationId = realId.hashCode();
+                int notificationId = NotificationsHelper.observationNotificationId(realId);
                 PendingIntent pendingIntent = PendingIntent.getActivity(
                         this, notificationId, intent,
                         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
@@ -326,7 +329,7 @@ public class BiologerFirebaseMessagingService extends FirebaseMessagingService {
         NotificationManager notificationManager =
                 (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
 
-        final int SUMMARY_ID = 0;
+        final int SUMMARY_ID = NotificationsHelper.NOTIFICATION_ID_SUMMARY;
         notificationManager.notify(SUMMARY_ID, summaryBuilder.build());
     }
 

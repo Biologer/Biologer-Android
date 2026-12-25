@@ -22,6 +22,7 @@ import com.google.android.gms.location.LocationResult;
 import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.Priority;
 
+import org.biologer.biologer.helpers.NotificationsHelper;
 import org.biologer.biologer.helpers.NumbersHelper;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
@@ -135,7 +136,7 @@ public class LocationTrackingService extends Service {
             }
         };
 
-        startForeground(1, createNotification());
+        startForeground(NotificationsHelper.NOTIFICATION_ID_LOCATION_TRACKER, createNotification());
         requestLocationUpdates();
     }
 
@@ -208,7 +209,7 @@ public class LocationTrackingService extends Service {
                         + (POOR_GPS_WARNING_DURATION_MS / 60000) + " minutes: " + message);
                 // Refresh the foreground notification so the warning is also
                 // visible when Biologer is in the background.
-                startForeground(1, createNotification());
+                startForeground(NotificationsHelper.NOTIFICATION_ID_LOCATION_TRACKER, createNotification());
                 // Notify the activity (e.g. to show a toast).
                 Intent warningIntent = new Intent(ACTION_GPS_QUALITY_WARNING);
                 warningIntent.putExtra(GPS_QUALITY_MESSAGE, message);
@@ -220,7 +221,7 @@ public class LocationTrackingService extends Service {
             poorGpsWarningActive = false;
             if (gpsQualityWarning) {
                 gpsQualityWarning = false;
-                startForeground(1, createNotification());
+                startForeground(NotificationsHelper.NOTIFICATION_ID_LOCATION_TRACKER, createNotification());
             }
         }
     }

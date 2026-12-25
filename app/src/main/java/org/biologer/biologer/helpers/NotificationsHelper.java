@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.service.notification.StatusBarNotification;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -37,6 +38,53 @@ import retrofit2.Response;
 
 public class NotificationsHelper {
     private static final String TAG = "Biologer.NotyHelper";
+
+    // ---------------------------------------------------------------------
+    //   0                      - grouped observation notifications summary
+    //   1                      - location-tracking foreground service
+    //   2                      - announcement-update service notification
+    //   100000 - 999999        - per-observation FCM notifications
+    //   1000000 - 1999999      - per-announcement FCM notifications
+    // ---------------------------------------------------------------------
+    public static final int NOTIFICATION_ID_SUMMARY = 0;
+    public static final int NOTIFICATION_ID_LOCATION_TRACKER = 1;
+    public static final int NOTIFICATION_ID_ANNOUNCEMENT_UPDATE = 2;
+    private static final int OBSERVATION_NOTIFICATION_ID_MIN = 100000;
+    private static final int OBSERVATION_NOTIFICATION_ID_MAX = 999999;
+    private static final int ANNOUNCEMENT_NOTIFICATION_ID_MIN = 1000000;
+    private static final int ANNOUNCEMENT_NOTIFICATION_ID_MAX = 1999999;
+
+    /**
+     * Stable tray ID for the system notification of a single observation,
+     * derived from its server ID.
+     */
+    public static int observationNotificationId(String realNotificationId) {
+        int range = OBSERVATION_NOTIFICATION_ID_MAX - OBSERVATION_NOTIFICATION_ID_MIN + 1;
+        return OBSERVATION_NOTIFICATION_ID_MIN + Math.abs(realNotificationId.hashCode() % range);
+    }
+
+    /** Stable tray ID for the system notification of a single announcement. */
+    public static int announcementNotificationId(String announcementId) {
+        int range = ANNOUNCEMENT_NOTIFICATION_ID_MAX - ANNOUNCEMENT_NOTIFICATION_ID_MIN + 1;
+        return ANNOUNCEMENT_NOTIFICATION_ID_MIN + Math.abs(announcementId.hashCode() % range);
+    }
+
+    /** Cancels only the observation notifications (and their group summary). */
+    public static void cancelObservationNotifications(Context context) {
+        NotificationManagerCompat manager = NotificationManagerCompat.from(context);
+        for (StatusBarNotification active : manager.getActiveNotifications()) {
+            int id = active.getId();
+            if (id == NOTIFICATION_ID_SUMMARY
+                    || (id >= OBSERVATION_NOTIFICATION_ID_MIN && id <= OBSERVATION_NOTIFICATION_ID_MAX)) {
+                manager.cancel(id);
+            }
+        }
+    }
+
+    /** Cancels the tray notification of a single observation by its server ID. */
+    public static void cancelObservationNotification(Context context, String realNotificationId) {
+        NotificationManagerCompat.from(context).cancel(observationNotificationId(realNotificationId));
+    }
 
     public static void deleteAllNotificationsLocally(Context context) {
         // First delete photos from internal storage
@@ -95,7 +143,7 @@ public class NotificationsHelper {
                 if (response.isSuccessful()) {
                     Log.d(TAG, "All notifications should be set to read now.");
                     NotificationsHelper.deleteAllNotificationsLocally(context);
-                    NotificationManagerCompat.from(context).cancelAll();
+                    NotificationsHelper.cancelObservationNotifications(context);
                 }
             }
 

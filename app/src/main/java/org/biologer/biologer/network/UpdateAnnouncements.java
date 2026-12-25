@@ -18,6 +18,7 @@ import org.biologer.biologer.App;
 import org.biologer.biologer.R;
 import org.biologer.biologer.SettingsManager;
 import org.biologer.biologer.gui.FragmentAnnouncements;
+import org.biologer.biologer.helpers.NotificationsHelper;
 import org.biologer.biologer.network.json.AnnouncementsData;
 import org.biologer.biologer.network.json.AnnouncementsResponse;
 import org.biologer.biologer.sql.AnnouncementTranslationsDb;
@@ -151,7 +152,7 @@ public class UpdateAnnouncements extends Service {
                 Notification notification = mBuilder.build();
                 NotificationManager mNotificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
                 assert mNotificationManager != null;
-                mNotificationManager.notify(1, notification);
+                mNotificationManager.notify(NotificationsHelper.NOTIFICATION_ID_ANNOUNCEMENT_UPDATE, notification);
             }
 
         }
