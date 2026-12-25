@@ -75,11 +75,15 @@ public class BiologerFirebaseMessagingService extends FirebaseMessagingService {
                     Log.d(TAG, "All notifications are now marked as read on the server side.");
                     NotificationsHelper.deleteAllNotificationsLocally(this);
                     NotificationsHelper.cancelObservationNotifications(this);
-                } else {
-                    Log.d(TAG, "Notification " + id + " is now marked as read on the server side.");
-                    NotificationsHelper.deletePhotosFromNotification(this, id);
-                    NotificationsHelper.deleteNotificationFromObjectBox(id);
-                    NotificationsHelper.cancelObservationNotification(this, id);
+                } else if (id != null) {
+                    // The server may send single ID or comma-separated list of IDs
+                    for (String notificationId : id.split(",")) {
+                        if (notificationId.isEmpty()) continue;
+                        Log.d(TAG, "Notification " + notificationId + " is now marked as read on the server side.");
+                        NotificationsHelper.deletePhotosFromNotification(this, notificationId);
+                        NotificationsHelper.deleteNotificationFromObjectBox(notificationId);
+                        NotificationsHelper.cancelObservationNotification(this, notificationId);
+                    }
                 }
                 Intent intent = new Intent(NotificationSyncWorker.ACTION_NOTIFICATIONS_UPDATED);
                 LocalBroadcastManager.getInstance(this).sendBroadcast(intent);
