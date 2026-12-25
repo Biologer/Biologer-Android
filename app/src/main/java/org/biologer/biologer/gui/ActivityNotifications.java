@@ -33,7 +33,6 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import org.biologer.biologer.App;
 import org.biologer.biologer.R;
-import org.biologer.biologer.SettingsManager;
 import org.biologer.biologer.adapters.NotificationsAdapter;
 import org.biologer.biologer.databinding.ActivityNotificationsBinding;
 import org.biologer.biologer.sql.UnreadNotificationsDb_;
@@ -145,8 +144,8 @@ public class ActivityNotifications extends AppCompatActivity {
     }
 
     private void updateNotifications() {
-        long timestamp = Long.parseLong(SettingsManager.getNotificationsUpdatedAt());
-        NotificationSyncWorker.enqueueNow(getApplicationContext(), timestamp);
+        // Trigger 0 = reconciliation sync (never skipped by the worker check)
+        NotificationSyncWorker.enqueueNow(getApplicationContext(), 0L);
     }
 
     // Update visibility by menu index

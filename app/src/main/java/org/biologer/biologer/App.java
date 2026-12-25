@@ -15,6 +15,7 @@ import org.biologer.biologer.sql.EntryDb;
 import org.biologer.biologer.sql.MyObjectBox;
 import org.biologer.biologer.sql.PhotoDb;
 import org.biologer.biologer.sql.TimedCountDb;
+import org.biologer.biologer.workers.NotificationSyncWorker;
 
 import java.util.List;
 
@@ -55,6 +56,11 @@ public class App extends Application {
         // Initialize FCM token and subscribe only if user is logged in
         if (SettingsManager.getAccessToken() != null) {
             initializeFCM();
+
+            // Register the periodic reconciliation sync so that a lost or blocked
+            // FCM message can never permanently stall notification delivery.
+            // Idempotent (KEEP policy), safe to call on every app start.
+            NotificationSyncWorker.enqueuePeriodic(this);
         }
 
         // Kill the upload workers

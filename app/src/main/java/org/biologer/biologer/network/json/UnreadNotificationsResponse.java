@@ -13,7 +13,8 @@ import java.util.Map;
 @JsonPropertyOrder({
         "data",
         "links",
-        "meta"
+        "meta",
+        "max_updated_at"
 })
 
 public class UnreadNotificationsResponse {
@@ -21,6 +22,8 @@ public class UnreadNotificationsResponse {
     private List<UnreadNotification> data;
     @JsonProperty("meta")
     private UnreadNotificationMeta meta;
+    @JsonProperty("max_updated_at")
+    private Long maxUpdatedAt;
     @JsonIgnore
     private Map<String, Object> additionalProperties = new HashMap<>();
     @JsonProperty("data")
@@ -30,5 +33,9 @@ public class UnreadNotificationsResponse {
 
     public UnreadNotificationMeta getMeta() {
         return meta;
+    }
+
+    public Long getMaxUpdatedAt() {
+        return maxUpdatedAt;
     }
 }

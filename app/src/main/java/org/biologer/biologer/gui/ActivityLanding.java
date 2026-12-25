@@ -313,8 +313,8 @@ public class ActivityLanding extends AppCompatActivity implements NavigationView
     }
 
     private void updateNotifications() {
-        long timestamp = Long.parseLong(SettingsManager.getNotificationsUpdatedAt());
-        NotificationSyncWorker.enqueueNow(getApplicationContext(), timestamp);
+        // Trigger 0 = reconciliation sync (never skipped by the worker's check)
+        NotificationSyncWorker.enqueueNow(getApplicationContext(), 0L);
     }
 
     private void updateAnnouncements() {

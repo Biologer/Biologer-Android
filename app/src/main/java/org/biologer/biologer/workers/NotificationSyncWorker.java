@@ -8,10 +8,12 @@ import androidx.annotation.NonNull;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.work.Constraints;
 import androidx.work.Data;
+import androidx.work.ExistingPeriodicWorkPolicy;
 import androidx.work.ExistingWorkPolicy;
 import androidx.work.ListenableWorker;
 import androidx.work.NetworkType;
 import androidx.work.OneTimeWorkRequest;
+import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 import androidx.work.WorkerParameters;
 import com.google.common.util.concurrent.SettableFuture;
@@ -30,6 +32,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
 import io.objectbox.Box;
 import io.objectbox.query.Query;
@@ -41,10 +44,12 @@ public class NotificationSyncWorker extends ListenableWorker {
     private SettableFuture<Result> future;
     public static final String KEY_UPDATED_AFTER = "updated_after";
     public static final String SYNC_TAG = "notification_sync_tag";
+    public static final String PERIODIC_SYNC_NAME = "notification_sync_periodic";
     public static final String ACTION_NOTIFICATIONS_UPDATED = "org.biologer.biologer.NOTIFICATIONS_UPDATED";
     private static final String TAG = "Biologer.NotyUpdate";
     private int page = 1;
     private final int perPage = 10;
+    private Long serverMaxUpdatedAt;
     public NotificationSyncWorker(@NonNull Context context, @NonNull WorkerParameters workerParams) {
         super(context, workerParams);
     }
@@ -54,6 +59,7 @@ public class NotificationSyncWorker extends ListenableWorker {
     public ListenableFuture<Result> startWork() {
         future = SettableFuture.create();
         page = 1;
+        serverMaxUpdatedAt = null;
 
         downloadNotifications(page);
         return future;
@@ -82,12 +88,40 @@ public class NotificationSyncWorker extends ListenableWorker {
         );
     }
 
+    /**
+     * Registers a periodic reconciliation sync so that a lost, delayed or blocked
+     * FCM message can never permanently stall notification delivery. The periodic
+     * request carries no trigger timestamp (0 = reconcile), so it is never skipped
+     * by the staleness check in downloadNotifications().
+     * Safe to call repeatedly (e.g. on every app start): the KEEP policy makes the
+     * registration idempotent — an already scheduled periodic sync is left untouched.
+     */
+    public static void enqueuePeriodic(Context context) {
+        Constraints constraints = new Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build();
+
+        PeriodicWorkRequest periodicRequest = new PeriodicWorkRequest.Builder(
+                NotificationSyncWorker.class,
+                12, TimeUnit.HOURS)
+                .setConstraints(constraints)
+                .addTag(SYNC_TAG)
+                .build();
+
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+                PERIODIC_SYNC_NAME,
+                ExistingPeriodicWorkPolicy.KEEP,
+                periodicRequest
+        );
+        Log.d(TAG, "Periodic notification reconciliation sync registered (12h interval).");
+    }
+
     private void downloadNotifications(int page) {
         long timestamp = Long.parseLong(SettingsManager.getNotificationsUpdatedAt());
         long timestampNotification = getInputData().getLong(KEY_UPDATED_AFTER, 0L);
-        if (timestamp >= timestampNotification) {
-            Log.i(TAG, "Worker skipped — timestamp " + timestampNotification
-                    + " <= than already updated timestamp " + timestamp + ".");
+        if (timestampNotification > 0 && timestamp >= timestampNotification) {
+            Log.i(TAG, "Worker skipped — trigger timestamp " + timestampNotification
+                    + " is not newer than already synced timestamp " + timestamp + ".");
             completeWorker(Result.success());
             return;
         }
@@ -135,6 +169,11 @@ public class NotificationSyncWorker extends ListenableWorker {
     }
 
     private void saveNotificationsAngGetNext(UnreadNotificationsResponse response) {
+        // Capture the server-authoritative watermark (sent on the first page only)
+        if (response.getMaxUpdatedAt() != null) {
+            serverMaxUpdatedAt = response.getMaxUpdatedAt();
+        }
+
         // Save if there is some data
         List<UnreadNotificationsDb> notifications = getUnreadNotificationsDbs(response);
         if (!notifications.isEmpty()) {
@@ -152,15 +191,15 @@ public class NotificationSyncWorker extends ListenableWorker {
 
         if (noMoreData || lastPageReached) {
             Log.i(TAG, "All notifications successfully updated from server.");
-            long timestampNotification = getInputData().getLong(KEY_UPDATED_AFTER, 0L);
 
-            if (timestampNotification == 0) {
-                long newTimestamp = System.currentTimeMillis() / 1000L;
-                SettingsManager.setNotificationsUpdatedAt(String.valueOf(newTimestamp));
-                Log.i(TAG, "Full sync successful. Saved new timestamp: " + newTimestamp);
+            // If the server returned no watermark (no unread notifications), keep
+            // the existing one so the next sync retries.
+            if (serverMaxUpdatedAt != null) {
+                SettingsManager.setNotificationsUpdatedAt(String.valueOf(serverMaxUpdatedAt));
+                Log.i(TAG, "Sync successful. Saved server watermark: " + serverMaxUpdatedAt);
             } else {
-                SettingsManager.setNotificationsUpdatedAt(String.valueOf(timestampNotification));
-                Log.i(TAG, "Partial sync successful. Saved new timestamp: " + timestampNotification);
+                Log.i(TAG, "Sync successful but server returned no watermark; keeping existing watermark "
+                        + SettingsManager.getNotificationsUpdatedAt() + ".");
             }
 
             sendUpdateBroadcast();
