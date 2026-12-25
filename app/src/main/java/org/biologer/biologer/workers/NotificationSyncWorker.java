@@ -10,14 +10,12 @@ import androidx.work.Constraints;
 import androidx.work.Data;
 import androidx.work.ExistingPeriodicWorkPolicy;
 import androidx.work.ExistingWorkPolicy;
-import androidx.work.ListenableWorker;
 import androidx.work.NetworkType;
 import androidx.work.OneTimeWorkRequest;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
+import androidx.work.Worker;
 import androidx.work.WorkerParameters;
-import com.google.common.util.concurrent.SettableFuture;
-import com.google.common.util.concurrent.ListenableFuture;
 
 import org.biologer.biologer.App;
 import org.biologer.biologer.SettingsManager;
@@ -27,6 +25,7 @@ import org.biologer.biologer.network.json.UnreadNotificationsResponse;
 import org.biologer.biologer.sql.UnreadNotificationsDb;
 import org.biologer.biologer.sql.UnreadNotificationsDb_;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -36,12 +35,9 @@ import java.util.concurrent.TimeUnit;
 
 import io.objectbox.Box;
 import io.objectbox.query.Query;
-import retrofit2.Call;
-import retrofit2.Callback;
 import retrofit2.Response;
 
-public class NotificationSyncWorker extends ListenableWorker {
-    private SettableFuture<Result> future;
+public class NotificationSyncWorker extends Worker {
     public static final String KEY_UPDATED_AFTER = "updated_after";
     public static final String SYNC_TAG = "notification_sync_tag";
     public static final String PERIODIC_SYNC_NAME = "notification_sync_periodic";
@@ -49,20 +45,84 @@ public class NotificationSyncWorker extends ListenableWorker {
     private static final String TAG = "Biologer.NotyUpdate";
     private int page = 1;
     private final int perPage = 10;
+
+    /**
+     * Get the timestamp of last notification from the server response field 
+     * "max_updated_at". Persisted only when the sync completes.
+     */
     private Long serverMaxUpdatedAt;
+
     public NotificationSyncWorker(@NonNull Context context, @NonNull WorkerParameters workerParams) {
         super(context, workerParams);
     }
 
+    /**
+     * Runs on WorkManager's background executor, so blocking network calls are fine
+     * here. Pagination is an explicit loop rather than chained async callbacks:
+     * the whole sync either completes, fails or retries within a single doWork()
+     * invocation, and WorkManager can safely restart it after a process death —
+     * there is no orphaned future to lose.
+     */
     @NonNull
     @Override
-    public ListenableFuture<Result> startWork() {
-        future = SettableFuture.create();
+    public Result doWork() {
         page = 1;
         serverMaxUpdatedAt = null;
 
-        downloadNotifications(page);
-        return future;
+        long storedTimestamp = Long.parseLong(SettingsManager.getNotificationsUpdatedAt());
+        long triggerTimestamp = getInputData().getLong(KEY_UPDATED_AFTER, 0L);
+        // A trigger of 0 means "reconcile" (app start, periodic sync, opening the
+        // notifications screen) and must never be skipped. Otherwise skip only stale
+        // triggers.
+        if (triggerTimestamp > 0 && storedTimestamp >= triggerTimestamp) {
+            Log.i(TAG, "Worker skipped — trigger timestamp " + triggerTimestamp
+                    + " is not newer than already synced timestamp " + storedTimestamp + ".");
+            return Result.success();
+        }
+
+        String databaseName = SettingsManager.getDatabaseName();
+        if (databaseName == null) {
+            Log.e(TAG, "The database URL is empty! The notifications will not be updated.");
+            return Result.failure();
+        }
+
+        while (true) {
+            if (isStopped()) {
+                Log.w(TAG, "Worker stopped while downloading pages. Aborting.");
+                return Result.failure();
+            }
+
+            try {
+                Response<UnreadNotificationsResponse> response = RetrofitClient
+                        .getService(databaseName)
+                        .getUnreadNotifications(page, perPage, storedTimestamp)
+                        .execute();
+
+                if (response.isSuccessful() && response.body() != null) {
+                    if (saveNotificationsAndGetNext(response.body())) {
+                        // Last page reached — the sync is complete
+                        Log.i(TAG, "All notifications successfully updated from server.");
+                        persistServerWatermark();
+                        sendUpdateBroadcast();
+                        return Result.success();
+                    }
+                    page++;
+                    Log.d(TAG, "Downloading notifications from page " + page);
+                } else if (response.code() == 429) {
+                    Log.w(TAG, "Rate limit hit, triggering WorkManager retry.");
+                    return Result.retry();
+                } else if (response.code() == 508) {
+                    Log.w(TAG, "Server detected a loop, triggering WorkManager retry.");
+                    return Result.retry();
+                } else {
+                    Log.e(TAG, "Unexpected response code: " + response.code());
+                    return Result.failure();
+                }
+            } catch (IOException e) {
+                Log.e(TAG, "Application could not get data from a server: " + e.getLocalizedMessage());
+                return Result.failure();
+            }
+        }
     }
 
     public static void enqueueNow(Context context, long updatedAfter) {
@@ -92,7 +152,7 @@ public class NotificationSyncWorker extends ListenableWorker {
      * Registers a periodic reconciliation sync so that a lost, delayed or blocked
      * FCM message can never permanently stall notification delivery. The periodic
      * request carries no trigger timestamp (0 = reconcile), so it is never skipped
-     * by the staleness check in downloadNotifications().
+     * by the staleness check in doWork().
      * Safe to call repeatedly (e.g. on every app start): the KEEP policy makes the
      * registration idempotent — an already scheduled periodic sync is left untouched.
      */
@@ -116,59 +176,14 @@ public class NotificationSyncWorker extends ListenableWorker {
         Log.d(TAG, "Periodic notification reconciliation sync registered (12h interval).");
     }
 
-    private void downloadNotifications(int page) {
-        long timestamp = Long.parseLong(SettingsManager.getNotificationsUpdatedAt());
-        long timestampNotification = getInputData().getLong(KEY_UPDATED_AFTER, 0L);
-        if (timestampNotification > 0 && timestamp >= timestampNotification) {
-            Log.i(TAG, "Worker skipped — trigger timestamp " + timestampNotification
-                    + " is not newer than already synced timestamp " + timestamp + ".");
-            completeWorker(Result.success());
-            return;
-        }
-        String databaseName = SettingsManager.getDatabaseName();
-
-        if (databaseName != null) {
-            // Get new notifications from the API
-            Call<UnreadNotificationsResponse> call
-                    = RetrofitClient.getService(databaseName)
-                    .getUnreadNotifications(page, perPage, timestamp);
-
-            call.enqueue(new Callback<>() {
-                @Override
-                public void onResponse(@NonNull Call<UnreadNotificationsResponse> call,
-                                       @NonNull Response<UnreadNotificationsResponse> response) {
-                    if (isStopped()) {
-                        Log.w(TAG, "Worker stopped while waiting for network response. Aborting processing.");
-                        return;
-                    }
-
-                    if (response.isSuccessful() && response.body() != null) {
-                        saveNotificationsAngGetNext(response.body());
-                    } else if (response.code() == 429) {
-                        Log.w(TAG, "Rate limit hit, triggering WorkManager retry.");
-                        completeWorker(Result.retry());
-                    } else if (response.code() == 508) {
-                        Log.w(TAG, "Server detected a loop, triggering WorkManager retry.");
-                        completeWorker(Result.retry());
-                    } else {
-                        Log.e(TAG, "Unexpected response code: " + response.code());
-                        completeWorker(Result.failure());
-                    }
-                }
-
-                @Override
-                public void onFailure(@NonNull Call<UnreadNotificationsResponse> call, @NonNull Throwable t) {
-                    Log.e(TAG, "Application could not get data from a server: " + t.getLocalizedMessage());
-                    completeWorker(Result.failure());
-                }
-            });
-        } else {
-            Log.e(TAG, "The database URL is empty! The notifications will not be updated.");
-            completeWorker(Result.failure());
-        }
-    }
-
-    private void saveNotificationsAngGetNext(UnreadNotificationsResponse response) {
+    /**
+     * Saves one page of notifications into ObjectBox and determines whether the
+     * sync is complete.
+     *
+     * @return true if this was the last page (or there is no more data),
+     *         false if the caller should download the next page.
+     */
+    private boolean saveNotificationsAndGetNext(UnreadNotificationsResponse response) {
         // Capture the server-authoritative watermark (sent on the first page only)
         if (response.getMaxUpdatedAt() != null) {
             serverMaxUpdatedAt = response.getMaxUpdatedAt();
@@ -182,34 +197,26 @@ public class NotificationSyncWorker extends ListenableWorker {
                     + App.get().getBoxStore().boxFor(UnreadNotificationsDb.class).count() + " notifications.");
         }
 
-        // Download next batch of notifications
+        // Determine whether there are more pages to download
         int totalEntries = response.getMeta().getTotal();
         int lastPage = (int) Math.ceil((double) totalEntries / perPage);
 
         boolean noMoreData = (response.getData() == null || response.getData().isEmpty());
-        boolean lastPageReached = (page >= lastPage && lastPage > 0);
+        return noMoreData || (page >= lastPage && lastPage > 0);
+    }
 
-        if (noMoreData || lastPageReached) {
-            Log.i(TAG, "All notifications successfully updated from server.");
-
-            // If the server returned no watermark (no unread notifications), keep
-            // the existing one so the next sync retries.
-            if (serverMaxUpdatedAt != null) {
-                SettingsManager.setNotificationsUpdatedAt(String.valueOf(serverMaxUpdatedAt));
-                Log.i(TAG, "Sync successful. Saved server watermark: " + serverMaxUpdatedAt);
-            } else {
-                Log.i(TAG, "Sync successful but server returned no watermark; keeping existing watermark "
-                        + SettingsManager.getNotificationsUpdatedAt() + ".");
-            }
-
-            sendUpdateBroadcast();
-            completeWorker(Result.success());
+    private void persistServerWatermark() {
+        // The watermark is server-authoritative. Never fall back to the device
+        // clock: a skewed clock could permanently stall incremental syncs.
+        // If the server returned no watermark (no unread notifications), keep
+        // the existing one so the next sync retries the same window cheaply.
+        if (serverMaxUpdatedAt != null) {
+            SettingsManager.setNotificationsUpdatedAt(String.valueOf(serverMaxUpdatedAt));
+            Log.i(TAG, "Sync successful. Saved server watermark: " + serverMaxUpdatedAt);
         } else {
-            page++;
-            Log.d(TAG, "Downloading notifications from page " + page);
-            downloadNotifications(page);
+            Log.i(TAG, "Sync successful but server returned no watermark; keeping existing watermark "
+                    + SettingsManager.getNotificationsUpdatedAt() + ".");
         }
-
     }
 
     private void sendUpdateBroadcast() {
@@ -269,12 +276,6 @@ public class NotificationSyncWorker extends ListenableWorker {
         }
 
         return notifications;
-    }
-
-    private void completeWorker(Result result) {
-        if (future != null) {
-            future.set(result);
-        }
     }
 
 }

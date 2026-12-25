@@ -58,7 +58,7 @@ public class ActivityNotifications extends AppCompatActivity {
     NotificationsAdapter notificationsAdapter;
     private NotificationsUpdateReceiver notificationsUpdateReceiver;
     boolean make_selection;
-    static Menu notyMenu;
+    private Menu notyMenu;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -324,7 +324,7 @@ public class ActivityNotifications extends AppCompatActivity {
         return super.onCreateOptionsMenu(menu);
     }
 
-    private static Menu getMenu() {
+    private Menu getMenu() {
         return notyMenu;
     }
 
