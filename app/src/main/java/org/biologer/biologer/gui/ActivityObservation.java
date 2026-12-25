@@ -36,6 +36,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -1298,9 +1299,11 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
                 == PackageManager.PERMISSION_GRANTED) {
             launchGalleryPicker();
         } else {
-            ActivityCompat.requestPermissions(this,
-                    new String[]{Manifest.permission.ACCESS_MEDIA_LOCATION},
-                    REQUEST_MEDIA_LOCATION_PERMISSION);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ActivityCompat.requestPermissions(this,
+                        new String[]{Manifest.permission.ACCESS_MEDIA_LOCATION},
+                        REQUEST_MEDIA_LOCATION_PERMISSION);
+            }
         }
     }
 
@@ -1429,7 +1432,9 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
         showPhotoDataChoiceDialog(
                 getString(R.string.photo_location_prompt),
                 PREF_ALWAYS_USE_PHOTO_LOCATION,
-                () -> applyPhotoLocation(photoLocation)
+                () -> applyPhotoLocation(photoLocation),
+                R.string.use_photo_location,
+                R.string.use_device_location
         );
     }
 
@@ -1456,7 +1461,9 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
         showPhotoDataChoiceDialog(
                 getString(R.string.photo_date_prompt),
                 PREF_ALWAYS_USE_PHOTO_DATE,
-                () -> applyPhotoDate(photoDate)
+                () -> applyPhotoDate(photoDate),
+                R.string.use_photo_date,
+                R.string.use_device_date
         );
     }
 
@@ -1475,7 +1482,8 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
      * "Always do this" checkbox. When checked, the choice is remembered in
      * SharedPreferences and future photos are applied without asking.
      */
-    private void showPhotoDataChoiceDialog(String message, String alwaysKey, Runnable onUsePhotoData) {
+    private void showPhotoDataChoiceDialog(String message, String alwaysKey, Runnable onUsePhotoData,
+            @StringRes int usePhotoText, @StringRes int keepDeviceText) {
         View dialogView = getLayoutInflater().inflate(R.layout.dialog_photo_data_choice, null);
         TextView messageView = dialogView.findViewById(R.id.textViewPhotoDataMessage);
         CheckBox checkBox = dialogView.findViewById(R.id.checkBoxAlwaysUsePhotoData);
@@ -1483,7 +1491,7 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
 
         new AlertDialog.Builder(this)
                 .setView(dialogView)
-                .setPositiveButton(R.string.use_photo_data, (dialog, which) -> {
+                .setPositiveButton(usePhotoText, (dialog, which) -> {
                     if (checkBox.isChecked()) {
                         PreferenceManager.getDefaultSharedPreferences(this).edit()
                                 .putBoolean(alwaysKey, true)
@@ -1491,7 +1499,7 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
                     }
                     onUsePhotoData.run();
                 })
-                .setNegativeButton(R.string.keep_current_data, null)
+                .setNegativeButton(keepDeviceText, null)
                 .show();
     }
 

@@ -214,11 +214,13 @@
     <string name="textAbout3">Thank you for contributing! Every observation you record is checked by our editors and used for science and nature conservation. Your data remains yours and is shared under the license you choose.</string>
     <string name="textAbout4">Find out more about the Biologer project, team and community at: </string>
     <string name="info_biologer_org_url">https://info.biologer.org</string>
-    <string name="photo_location_prompt">The photo you selected was taken at a different location than your current position. Would you like to use the location from the photo for this observation?</string>
-    <string name="photo_date_prompt">The photo you selected was taken at a different time than the observation date. Would you like to use the date and time from the photo?</string>
+    <string name="photo_location_prompt">The selected photo was taken at a different location. Would you like to extract the observation coordinates from the photo, or use the current location from the device?</string>
+    <string name="photo_date_prompt">The selected photo was not taken just now. Would you like to extract the observation date and time from the photo, or use the current time from the device?</string>
     <string name="always_use_photo_data">Always do this</string>
-    <string name="use_photo_data">Use photo data</string>
-    <string name="keep_current_data">Keep current</string>
+    <string name="use_photo_location">Extract coordinates</string>
+    <string name="use_device_location">Keep location</string>
+    <string name="use_photo_date">Extract date</string>
+    <string name="use_device_date">Keep date</string>
     <string name="flag_image">Flag image</string>
     <string name="export_licence_10">CC BY-SA 4.0</string>
     <string name="export_licence_20">CC BY-SA-NC 4.0</string>

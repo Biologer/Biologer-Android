@@ -232,11 +232,13 @@
     <string name="textAbout3">Hvala na doprinosu! Svako zapažanje koje zabilježite provjeravaju naši urednici, a podaci se koriste za znanost i zaštitu prirode. Vaši podaci ostaju vaši i dijele se pod licencom koju odaberete.</string>
     <string name="textAbout4">Saznajte više o Biologer projektu, timu i zajednici na: </string>
     <string name="info_biologer_org_url">https://info.biologer.org/hr</string>
-    <string name="photo_location_prompt">Fotografija koju ste odabrali snimljena je na drugoj lokaciji od vaše trenutačne pozicije. Želite li koristiti lokaciju s fotografije za ovo zapažanje?</string>
-    <string name="photo_date_prompt">Fotografija koju ste odabrali snimljena je u drugo vrijeme od datuma zapažanja. Želite li koristiti datum i vrijeme s fotografije?</string>
+    <string name="photo_location_prompt">Izabrana fotografija snimljena je na drugoj lokaciji. Želite li koordinate nalaza izvući iz fotografije ili koristiti trenutačnu lokaciju s uređaja?</string>
+    <string name="photo_date_prompt">Izabrana fotografija nije snimljena sada. Želite li vrijeme i datum nalaza izvući iz fotografije ili koristiti trenutačno vrijeme s uređaja?</string>
     <string name="always_use_photo_data">Uvijek radi ovo</string>
-    <string name="use_photo_data">Koristi podatke s fotografije</string>
-    <string name="keep_current_data">Zadrži trenutačne podatke</string>
+    <string name="use_photo_location">Izvuči koordinate</string>
+    <string name="use_device_location">Zadrži lokaciju</string>
+    <string name="use_photo_date">Izvuči datum</string>
+    <string name="use_device_date">Zadrži datum</string>
     <string name="flag_image">Slika zastave</string>
     <string name="export_licence_10">CC BY-SA 4.0</string>
     <string name="export_licence_20">CC BY-NC-SA 4.0</string>
@@ -577,4 +579,6 @@
     <string name="wind_sw">Jugozapad</string>
     <string name="wind_w">Zapad</string>
     <string name="wind_nw">Sjeverozapad</string>
+    <string name="download_data_title">Preuzimanje podataka</string>
+    <string name="download_data_message">Želi li Biologer preuzimati i slati podatke?</string>
 </resources>

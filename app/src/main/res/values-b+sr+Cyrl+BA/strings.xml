@@ -555,4 +555,16 @@
     <string name="wind_sw">Југозапад</string>
     <string name="wind_w">Запад</string>
     <string name="wind_nw">Северозапад</string>
+    <string name="download_data_title">Преузимање података</string>
+    <string name="download_data_message">Да ли да Биологер преузима и шаље податке?</string>
+    <string name="info_biologer_org_url">https://info.biologer.org/sr</string>
+    <string name="textAbout3">"Хвала вам на доприносу! Наши уредници ће проверити сваки унос који забележите, а подаци ће бити коришћени за науку и заштиту природе. Подаци остају и даље ваши и деле се под лиценцом коју изаберете."</string>
+    <string name="textAbout4">"Сазнајте више о Биологер пројекту, тиму и заједници на: "</string>
+    <string name="always_use_photo_data">"Увек ради ово"</string>
+    <string name="photo_location_prompt">"Изабрана фотографија је снимљена на другој локацији. Да ли желите да извучете координате налаза из фотографије или да користите тренутну локацију са уређаја?"</string>
+    <string name="photo_date_prompt">"Изабрана фотографија није снимљена сада. Да ли желите да извучете време и датум налаза из фотографије или да користите тренутно време са уређаја?"</string>
+    <string name="use_photo_location">"Извуци координате"</string>
+    <string name="use_device_location">"Задржи локацију"</string>
+    <string name="use_photo_date">"Извуци датум"</string>
+    <string name="use_device_date">"Задржи датум"</string>
 </resources>
