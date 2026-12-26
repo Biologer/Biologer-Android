@@ -337,8 +337,12 @@ public class PhotoUtils {
      * @param context   Application context
      * @param urlString The remote image URL
      * @return The absolute path to the saved file, or null if it fails.
+     * @throws PhotoDownloadException carrying the HTTP status code when the
+     *         server responded with an error (401/403/404 are permanent;
+     *         429/5xx are transient), so callers can retry selectively.
      */
-    public static String downloadPhotoFile(Context context, String urlString) {
+    public static String downloadPhotoFile(Context context, String urlString)
+            throws PhotoDownloadException {
         InputStream input = null;
         FileOutputStream fos = null;
         HttpURLConnection connection = null;
@@ -352,15 +356,21 @@ public class PhotoUtils {
             connection.setConnectTimeout(15000);
             connection.connect();
 
-            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) {
-                return null;
+            int responseCode = connection.getResponseCode();
+            if (responseCode != HttpURLConnection.HTTP_OK) {
+                throw new PhotoDownloadException(responseCode,
+                        "Server returned HTTP " + responseCode + " for " + urlString);
             }
 
             String contentType = connection.getContentType();
             Log.i(TAG, "Photo content type: " + contentType);
             if (contentType != null && contentType.contains("text/html")) {
+                // A 200 response with an HTML body means the server intercepted
+                // the request (e.g. an auth wall). Retrying is pointless.
                 Log.e(TAG, "Error: Server returned HTML instead of an image. Check Auth!");
-                return null;
+                throw new PhotoDownloadException(
+                        HttpURLConnection.HTTP_UNAUTHORIZED,
+                        "Server returned HTML instead of an image (check auth).");
             }
 
             String filename = getImageFileName() + ".jpg";
@@ -381,15 +391,35 @@ public class PhotoUtils {
 
             return file.getAbsolutePath();
 
+        } catch (PhotoDownloadException e) {
+            // Re-throw: the caller decides whether to retry based on the code.
+            throw e;
         } catch (Exception e) {
+            // Network/IO failures (timeouts, no connection, mid-transfer drops)
+            // are transient — signal retry with code 0.
             Log.e(TAG, "Error downloading from " + urlString, e);
-            return null;
+            throw new PhotoDownloadException(0,
+                    "Network error downloading " + urlString + ": " + e.getMessage());
         } finally {
             try {
                 if (fos != null) fos.close();
                 if (input != null) input.close();
                 if (connection != null) connection.disconnect();
             } catch (IOException ignored) {}
+        }
+    }
+
+    /**
+     * Signals a failed photo download. A code of 0 means a transient network/IO
+     * error; 429 and 5xx are transient HTTP errors; 401/403/404 (and other 4xx)
+     * are permanent and should not be retried.
+     */
+    public static class PhotoDownloadException extends Exception {
+        public final int code;
+
+        public PhotoDownloadException(int code, String message) {
+            super(message);
+            this.code = code;
         }
     }
 }
