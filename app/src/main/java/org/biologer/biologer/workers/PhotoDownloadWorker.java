@@ -37,61 +37,74 @@ public class PhotoDownloadWorker extends Worker {
         Log.d(TAG, "Worker started. Total photos in DB: " + photoBox.count());
 
         // Find all photos that have a server URL but no local path
+        List<PhotoDb> pendingPhotos;
         try (Query<PhotoDb> query = photoBox.query()
                 .isNull(PhotoDb_.localPath)
                 .notNull(PhotoDb_.serverUrl)
                 .build()) {
-            List<PhotoDb> pendingPhotos = query.find();
-
-            Log.d(TAG, "There are " + pendingPhotos.size() + " photos for download.");
-
-            for (PhotoDb photo : pendingPhotos) {
-
-                if (isStopped()) {
-                    Log.d(TAG, "Worker stopped by WorkManager. Remaining photos: " + (pendingPhotos.size() - pendingPhotos.indexOf(photo)));
-                    return Result.retry(); // Reschedules the work
-                }
-
-                try {
-                    String savedPath = PhotoUtils.downloadPhotoFile(getApplicationContext(), photo.getServerUrl());
-
-                    if (savedPath != null) {
-                        long photoId = photo.id;
-                        App.get().getBoxStore().runInTx(() -> {
-                            // 1. Fetch a FRESH instance directly from the Box by ID
-                            PhotoDb photoDb = photoBox.get(photoId);
-
-                            if (photoDb != null) {
-                                // 2. Apply the path to the FRESH object
-                                photoDb.setLocalPath(savedPath);
-
-                                // 3. Re-establish the relation to be safe
-                                long observationId = photoDb.entry.getTargetId();
-                                if (observationId != 0) {
-                                    EntryDb entry = App.get().getBoxStore().boxFor(EntryDb.class).get(observationId);
-                                    if (entry != null) {
-                                        photoDb.entry.setTarget(entry);
-                                        Log.d(TAG, "Photo " + photoId + " linked to entryId: " + photoDb.entry.getTargetId());
-                                        updatedEntryIds.add(observationId);
-                                    }
-                                }
-
-                                // 4. Put the FRESH object back
-                                photoBox.put(photoDb);
-
-                                // 5. Verify IMMEDIATELY while still in the transaction
-                                Log.d(TAG, "VERIFICATION (Inside TX): Photo " + photoId + " path is: " + photoDb.getLocalPath());
-                            }
-                        });
-                    }
-                } catch (Exception e) {
-                    Log.e(TAG, "Failed to download " + photo.getServerUrl(), e);
-                    return Result.failure();
-                }
-            }
+            pendingPhotos = query.find();
         } catch (Exception e) {
-            Log.e(TAG, "Error retrieving photo from database!", e);
+            Log.e(TAG, "Error retrieving photos from database!", e);
             return Result.failure();
+        }
+
+        Log.d(TAG, "There are " + pendingPhotos.size() + " photos for download.");
+
+        // Tracks download failures and retry batch
+        boolean downloadFailure = false;
+
+        for (PhotoDb photo : pendingPhotos) {
+
+            if (isStopped()) {
+                Log.d(TAG, "Worker stopped by WorkManager. Remaining photos: " + (pendingPhotos.size() - pendingPhotos.indexOf(photo)));
+                return Result.retry();
+            }
+
+            try {
+                String savedPath = PhotoUtils.downloadPhotoFile(getApplicationContext(), photo.getServerUrl());
+
+                if (savedPath != null) {
+                    long photoId = photo.id;
+                    App.get().getBoxStore().runInTx(() -> {
+                        // 1. Fetch a FRESH instance directly from the Box by ID
+                        PhotoDb photoDb = photoBox.get(photoId);
+
+                        if (photoDb != null) {
+                            // 2. Apply the path to the FRESH object
+                            photoDb.setLocalPath(savedPath);
+
+                            // 3. Re-establish the relation to be safe
+                            long observationId = photoDb.entry.getTargetId();
+                            if (observationId != 0) {
+                                EntryDb entry = App.get().getBoxStore().boxFor(EntryDb.class).get(observationId);
+                                if (entry != null) {
+                                    photoDb.entry.setTarget(entry);
+                                    Log.d(TAG, "Photo " + photoId + " linked to entryId: " + photoDb.entry.getTargetId());
+                                    updatedEntryIds.add(observationId);
+                                }
+                            }
+
+                            // 4. Put the FRESH object back
+                            photoBox.put(photoDb);
+
+                            // 5. Verify IMMEDIATELY while still in the transaction
+                            Log.d(TAG, "VERIFICATION (Inside TX): Photo " + photoId + " path is: " + photoDb.getLocalPath());
+                        }
+                    });
+                } else {
+                    // downloadPhotoFile returns null on any failure, retry
+                    Log.w(TAG, "Photo download returned no path (transient?), will retry: " + photo.getServerUrl());
+                    downloadFailure = true;
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Failed to download " + photo.getServerUrl(), e);
+                downloadFailure = true;
+            }
+        }
+
+        if (downloadFailure) {
+            Log.w(TAG, "One or more photos failed to download. Retrying the batch.");
+            return Result.retry();
         }
 
         // Prepare data to return

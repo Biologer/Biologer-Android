@@ -40,6 +40,7 @@ public class ObservationsDownloadWorker extends Worker {
     private static final String TAG = "Biologer.ObsSyncWorker";
     boolean firstSync = false;
     Set<Long> addedObservationIds = new HashSet<>();
+    Set<Long> failedObservationIds = new HashSet<>();
 
     public ObservationsDownloadWorker(@NonNull Context context, @NonNull WorkerParameters params) {
         super(context, params);
@@ -115,9 +116,16 @@ public class ObservationsDownloadWorker extends Worker {
                             .enqueueUniqueWork("observation_sync_chain",
                                     ExistingWorkPolicy.APPEND, nextRequest);
                 } else {
-                    if (!isSyncOnScroll && currentSyncTimestamp != -1) {
-                        SettingsManager.setObservationsUpdatedAt(currentSyncTimestamp);
-                        Log.d(TAG, "Observations sync completed. Updating timestamp to: " + currentSyncTimestamp);
+                    // Advance the sync timestamp if all records are saved
+                    if (failedObservationIds.isEmpty()) {
+                        if (!isSyncOnScroll && currentSyncTimestamp != -1) {
+                            SettingsManager.setObservationsUpdatedAt(currentSyncTimestamp);
+                            Log.d(TAG, "Observations sync completed. Updating timestamp to: " + currentSyncTimestamp);
+                        }
+                    } else {
+                        Log.w(TAG, "Some observations failed to save (IDs: " + failedObservationIds
+                                + "). Retrying this page without advancing the timestamp.");
+                        return Result.retry();
                     }
                 }
 
@@ -134,6 +142,15 @@ public class ObservationsDownloadWorker extends Worker {
 
                 return Result.success(output);
             } else {
+                int code = response.code();
+                if (code == 401 || code == 400 || code == 403 || code == 404) {
+                    Log.e(TAG, "Permanent error downloading observations: HTTP " + code);
+                    return Result.failure(new Data.Builder()
+                            .putInt("error_code", code)
+                            .putString("error_message", "Server error " + code)
+                            .build());
+                }
+                Log.w(TAG, "Transient error downloading observations: HTTP " + code + ", retrying.");
                 return Result.retry();
             }
         } catch (IOException e) {
@@ -220,17 +237,21 @@ public class ObservationsDownloadWorker extends Worker {
 
                     } catch (Exception e) {
                         Log.e(TAG, "Error saving to ObjectBox: " + data.getId(), e);
+                        failedObservationIds.add(data.getId());
                     }
                 } else {
                     //
                     // Path 2: Existing observation already stored in ObjectBox.
                     //
-                    if (data.getActivity().size() > existing.observationActivity.size()) {
-                        Log.d(TAG, "Server has " + data.getActivity().size() + " activities. Updating local entry " + data.getId());
+                    List<FieldObservationDataActivity> serverActivity = data.getActivity();
+                    boolean activityChanged = serverActivity != null
+                            && serverActivity.size() > existing.observationActivity.size();
+                    Log.d(TAG, "Server has " + (serverActivity == null ? 0 : serverActivity.size())
+                            + " activities. Updating local entry " + data.getId());
 
-                        // Part 1. Update observation
-                        EntryDb.syncEntryFieldsFromData(existing, data);
-                        addedObservationIds.add(existing.getId());
+                    // Part 1. Update observation fields
+                    EntryDb.syncEntryFieldsFromData(existing, data);
+                    addedObservationIds.add(existing.getId());
 
                         // Part 2: Update photos
                         List<FieldObservationDataPhotos> serverPhotos = data.getPhotos();
@@ -311,21 +332,20 @@ public class ObservationsDownloadWorker extends Worker {
                             }
                         }
 
-                        // Part 3. Update activity log
-                        existing.observationActivity.clear();
-                        for (FieldObservationDataActivity activity : data.getActivity()) {
-                            ObservationActivityDb activityLog = FieldObservationDataActivity.getObservationActivityDb(activity);
-                            activityLog.entry.setTarget(existing);
-                            existing.observationActivity.add(activityLog);
+                        // Part 3. Update the activity log for observations (only when it grew)
+                        if (activityChanged) {
+                            existing.observationActivity.clear();
+                            for (FieldObservationDataActivity activity : serverActivity) {
+                                ObservationActivityDb activityLog = FieldObservationDataActivity.getObservationActivityDb(activity);
+                                activityLog.entry.setTarget(existing);
+                                existing.observationActivity.add(activityLog);
+                            }
                         }
 
                         box.put(existing);
                         Log.d(TAG, "Entry " + data.getId() + " synchronized with server state.");
-                    } else {
-                        Log.d(TAG, "Entry " + data.getId() + " is up to date. Skipping.");
                     }
                 }
-            }
         });
 
     }

@@ -42,6 +42,7 @@ public class TimeCountsDownloadWorker extends Worker {
     private static final String TAG = "Biologer.TimedCountsWorker";
     boolean firstSync = false;
     Set<Long> addedTimedCountIds = new HashSet<>();
+    Set<Long> failedTimedCountIds = new HashSet<>();
 
     public TimeCountsDownloadWorker(@NonNull Context context, @NonNull WorkerParameters workerParams) {
         super(context, workerParams);
@@ -118,9 +119,16 @@ public class TimeCountsDownloadWorker extends Worker {
                             .enqueueUniqueWork("timedcounts_sync_chain",
                                     ExistingWorkPolicy.APPEND, timedCountRequest);
                 } else {
-                    if (!isSyncOnScroll && currentSyncTimestamp != -1) {
-                        SettingsManager.setTimeCountsUpdatedAt(currentSyncTimestamp);
-                        Log.d(TAG, "Observations sync completed. Updating timestamp to: " + currentSyncTimestamp);
+                    // Advance the sync timestamp if all records are saved
+                    if (failedTimedCountIds.isEmpty()) {
+                        if (!isSyncOnScroll && currentSyncTimestamp != -1) {
+                            SettingsManager.setTimeCountsUpdatedAt(currentSyncTimestamp);
+                            Log.d(TAG, "Timed counts sync completed. Updating timestamp to: " + currentSyncTimestamp);
+                        }
+                    } else {
+                        Log.w(TAG, "Some timed counts failed to save (IDs: " + failedTimedCountIds
+                                + "). Retrying this page without advancing the timestamp.");
+                        return Result.retry();
                     }
                 }
 
@@ -137,6 +145,15 @@ public class TimeCountsDownloadWorker extends Worker {
 
                 return Result.success(output);
             } else {
+                int code = response.code();
+                if (code == 401 || code == 400 || code == 403 || code == 404) {
+                    Log.e(TAG, "Permanent error downloading timed counts: HTTP " + code);
+                    return Result.failure(new Data.Builder()
+                            .putInt("error_code", code)
+                            .putString("error_message", "Server error " + code)
+                            .build());
+                }
+                Log.w(TAG, "Transient error downloading timed counts: HTTP " + code + ", retrying.");
                 return Result.retry();
             }
         } catch (IOException e) {
@@ -159,7 +176,7 @@ public class TimeCountsDownloadWorker extends Worker {
 
                 if (existing == null) {
                     //
-                    // Path 1. New timed count. Not in ObjectBox.
+                    // Path 1: New timed count. Not in ObjectBox.
                     //
                     try {
                         // Part 1. Save the new time count
@@ -265,32 +282,35 @@ public class TimeCountsDownloadWorker extends Worker {
 
                     } catch (Exception e) {
                         Log.e(TAG, "Error saving to ObjectBox: " + data.getId(), e);
+                        failedTimedCountIds.add(data.getId());
                     }
                 } else {
                     //
-                    // Path 2. Existing Time Count already stored in ObjectBox.
+                    // Path 2: Existing Time Count already stored in ObjectBox.
                     //
-                    if (data.getActivity().size() > existing.observationActivity.size()) {
-                        Log.d(TAG, "Server has " + data.getActivity().size() + " activities. Updating local time count " + data.getId());
+                    List<FieldObservationDataActivity> serverActivity = data.getActivity();
+                    boolean activityChanged = serverActivity != null
+                            && serverActivity.size() > existing.observationActivity.size();
+                    Log.d(TAG, "Server has " + (serverActivity == null ? 0 : serverActivity.size())
+                            + " activities. Updating local time count " + data.getId());
 
-                        // Part 1. Update observation
-                        TimedCountDb.syncTimeCountFieldsFromData(existing, data);
-                        addedTimedCountIds.add(existing.getId());
+                    // Part 1. Update the timed count fields
+                    TimedCountDb.syncTimeCountFieldsFromData(existing, data);
+                    addedTimedCountIds.add(existing.getId());
 
-                        // Part 2. Save the activity log for time counts
-                        List<FieldObservationDataActivity> timeCountActivityItems = data.getActivity();
-                        if (timeCountActivityItems != null && !timeCountActivityItems.isEmpty()) {
-                            existing.observationActivity.clear();
+                    // Part 2. Update the activity log for time counts (only when it grew)
+                    if (activityChanged) {
+                        existing.observationActivity.clear();
 
-                            for (FieldObservationDataActivity activity : timeCountActivityItems) {
-                                ObservationActivityDb activityLog = FieldObservationDataActivity
-                                        .getObservationActivityDb(activity);
-                                activityLog.timedCount.setTarget(existing);
-                                existing.observationActivity.add(activityLog);
-                            }
-
-                            timedCountBox.put(existing);
+                        for (FieldObservationDataActivity activity : serverActivity) {
+                            ObservationActivityDb activityLog = FieldObservationDataActivity
+                                    .getObservationActivityDb(activity);
+                            activityLog.timedCount.setTarget(existing);
+                            existing.observationActivity.add(activityLog);
                         }
+                    }
+
+                    timedCountBox.put(existing);
 
                         // Part 3. Update all observations and photos
                         List<FieldObservationData> fieldObservations = data.getFieldObservations();
@@ -384,11 +404,8 @@ public class TimeCountsDownloadWorker extends Worker {
 
                             }
                         }
-                    } else {
-                        Log.d(TAG, "Entry " + data.getId() + " is up to date. Skipping.");
                     }
                 }
-            }
         });
 
     }
