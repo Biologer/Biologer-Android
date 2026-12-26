@@ -175,13 +175,18 @@ public class FragmentLanding extends BaseObservationListFragment {
             boolean showUploaded = sharedPreferences.getBoolean("show_uploaded", true);
 
             if (showUploaded) {
+                // Fix bug on first login: Always load at least the first page (25)
+                int observationLimit = Math.max(localObjectBoxObservationOffset, 25);
                 ArrayList<EntryDb> syncedObservations =
-                        ObjectBoxHelper.getPagedObservations(localObjectBoxObservationOffset, 0);
+                        ObjectBoxHelper.getPagedObservations(observationLimit, 0);
+                localObjectBoxObservationOffset = syncedObservations.size();
                 for (EntryDb observation : syncedObservations) {
                     allItems.add(getItemFromEntry(requireContext(), observation));
                 }
+                int timedCountLimit = Math.max(localObjectBoxTimedCountsOffset, 25);
                 ArrayList<TimedCountDb> syncedTimedCounts =
-                        ObjectBoxHelper.getPagedTimedCounts(localObjectBoxTimedCountsOffset, 0);
+                        ObjectBoxHelper.getPagedTimedCounts(timedCountLimit, 0);
+                localObjectBoxTimedCountsOffset = syncedTimedCounts.size();
                 for (TimedCountDb timedCount : syncedTimedCounts) {
                     allItems.add(getItemFromTimedCount(requireContext(), timedCount));
                 }
