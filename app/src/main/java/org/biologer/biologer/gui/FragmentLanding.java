@@ -730,7 +730,7 @@ public class FragmentLanding extends BaseObservationListFragment {
 
         WorkManager.getInstance(requireContext())
                 .beginUniqueWork(
-                        "data_sync_chain",
+                        "newer_data_sync_chain",
                         ExistingWorkPolicy.REPLACE,
                         timedCountRequest)
                 .then(observationRequest)
@@ -740,6 +740,24 @@ public class FragmentLanding extends BaseObservationListFragment {
 
     private void downloadOlderData() {
         Log.d(TAG, "Loading more data from Retrofit.");
+
+        // If a by-id sync is already queued or running, do not enqueue another
+        try {
+            List<WorkInfo> byIdInfos = WorkManager.getInstance(requireContext())
+                    .getWorkInfosByTag("UPDATED_BY_ID").get();
+            if (byIdInfos != null) {
+                for (WorkInfo info : byIdInfos) {
+                    if (!info.getState().isFinished()) {
+                        Log.d(TAG, "Older data sync still running, skipping downloadOlderData.");
+                        isLoading = false;
+                        progressBar(false);
+                        return;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Could not inspect UPDATED_BY_ID workers.", e);
+        }
 
         long beforeObservationId = ObjectBoxHelper.getMinObservationServerId(false);
         long beforeTimedCountId = ObjectBoxHelper.getMinTimedCountsServerId();
@@ -777,7 +795,7 @@ public class FragmentLanding extends BaseObservationListFragment {
 
         WorkManager.getInstance(requireContext())
                 .beginUniqueWork(
-                        "data_sync_chain",
+                        "older_data_sync_chain",
                         ExistingWorkPolicy.KEEP,
                         Arrays.asList(observationsRequest, timedCountsRequest))
                 .then(photoRequest)
