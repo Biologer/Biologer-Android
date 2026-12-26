@@ -409,11 +409,6 @@ public class PhotoUtils {
         }
     }
 
-    /**
-     * Signals a failed photo download. A code of 0 means a transient network/IO
-     * error; 429 and 5xx are transient HTTP errors; 401/403/404 (and other 4xx)
-     * are permanent and should not be retried.
-     */
     public static class PhotoDownloadException extends Exception {
         public final int code;
 

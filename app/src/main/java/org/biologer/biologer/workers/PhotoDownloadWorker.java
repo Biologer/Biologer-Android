@@ -50,12 +50,7 @@ public class PhotoDownloadWorker extends Worker {
 
         Log.d(TAG, "There are " + pendingPhotos.size() + " photos for download.");
 
-        // Tracks transient download failures (network blips, 429, server 5xx).
-        // If any occur we retry the whole batch instead of reporting success,
-        // so photos are not silently left without a local file. Photos whose
-        // download failed permanently (401/403/404) are skipped: retrying them
-        // is pointless, and once the issue is resolved (e.g. a fresh token)
-        // they still have no localPath and will be picked up by a later run.
+        // Tracks transient download failures and retry
         boolean downloadFailure = false;
         int permanentFailures = 0;
 
@@ -99,12 +94,8 @@ public class PhotoDownloadWorker extends Worker {
                     });
                 }
             } catch (PhotoUtils.PhotoDownloadException e) {
-                // Fine-grained handling: code 0 (network/IO error), 429 (rate
-                // limited) and 5xx (server errors) are transient — retry the
-                // batch. Other codes (401/403/404 and other 4xx) are permanent
-                // — skip the photo and report at the end.
                 if (e.code == 0 || e.code == 429 || (e.code >= 500 && e.code <= 599)) {
-                    Log.w(TAG, "Transient photo download failure (code " + e.code
+                    Log.w(TAG, "Photo download failure (code " + e.code
                             + "), will retry: " + photo.getServerUrl());
                     downloadFailure = true;
                 } else {
@@ -113,8 +104,7 @@ public class PhotoDownloadWorker extends Worker {
                     permanentFailures++;
                 }
             } catch (Exception e) {
-                // Unexpected error (e.g. DB transaction failure) — treat as
-                // transient so the batch is retried rather than lost.
+                // Unexpected error
                 Log.e(TAG, "Failed to download " + photo.getServerUrl(), e);
                 downloadFailure = true;
             }
