@@ -45,8 +45,7 @@ public final class SecureTokenStorage {
             String encrypted = encrypt(keyName, plaintext);
             prefs.edit().putString(keyName, encrypted).apply();
         } catch (GeneralSecurityException | IOException | RuntimeException e) {
-            Log.e(TAG, "Failed to encrypt value for key " + keyName, e);
-            prefs.edit().remove(keyName).apply();
+            Log.e(TAG, "Failed to encrypt value for key " + keyName + "; keeping previous value.", e);
         }
     }
 
@@ -90,8 +89,7 @@ public final class SecureTokenStorage {
             byte[] plainBytes = cipher.doFinal(ciphertext);
             return new String(plainBytes, StandardCharsets.UTF_8);
         } catch (GeneralSecurityException | IOException | IllegalArgumentException e) {
-            Log.e(TAG, "Failed to decrypt value for key " + keyName + "; clearing entry.", e);
-            prefs.edit().remove(keyName).apply();
+            Log.e(TAG, "Failed to decrypt value for key " + keyName + "; keeping stored value for a future retry.", e);
             return null;
         }
     }

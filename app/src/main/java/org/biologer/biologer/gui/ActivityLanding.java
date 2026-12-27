@@ -1,7 +1,10 @@
 package org.biologer.biologer.gui;
 
 import android.Manifest;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
@@ -27,6 +30,7 @@ import androidx.core.util.Supplier;
 import androidx.core.view.GravityCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentTransaction;
+import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.work.Constraints;
 import androidx.work.ExistingWorkPolicy;
 import androidx.work.NetworkType;
@@ -44,6 +48,7 @@ import org.biologer.biologer.helpers.AuthHelper;
 import org.biologer.biologer.helpers.NetworkServicesHelper;
 import org.biologer.biologer.network.InternetConnection;
 import org.biologer.biologer.network.RetrofitClient;
+import org.biologer.biologer.network.TokenRefreshAuthenticator;
 import org.biologer.biologer.network.UpdateAnnouncements;
 import org.biologer.biologer.network.UpdateLicenses;
 import org.biologer.biologer.network.UpdateObservationTypes;
@@ -94,6 +99,11 @@ public class ActivityLanding extends AppCompatActivity implements NavigationView
         toggle.syncState();
 
         binding.navView.setNavigationItemSelectedListener(this);
+
+        // Listen 401 error from TokenRefreshAuthenticator
+        LocalBroadcastManager.getInstance(this).registerReceiver(
+                tokenExpiredReceiver,
+                new IntentFilter(TokenRefreshAuthenticator.ACTION_TOKEN_EXPIRED));
 
         updateNavHeader();
 
@@ -199,6 +209,21 @@ public class ActivityLanding extends AppCompatActivity implements NavigationView
     }
 
     @Override
+    protected void onDestroy() {
+        LocalBroadcastManager.getInstance(this).unregisterReceiver(tokenExpiredReceiver);
+        super.onDestroy();
+    }
+
+    // TOKEN_EXPIRED broadcasts from TokenRefreshAuthenticator – log in again
+    private final BroadcastReceiver tokenExpiredReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            Log.w(TAG, "Token-expired broadcast received; sending user to login screen.");
+            showUserLoginScreen(true);
+        }
+    };
+
+    @Override
     protected void onNewIntent(@NonNull Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
@@ -284,8 +309,14 @@ public class ActivityLanding extends AppCompatActivity implements NavigationView
         Log.d(TAG, "Running online services");
 
         updateTaxaDatabase(database_url);
-        updateToken(database_url);
-        startNetworkServices(database_url);
+
+        checkTokenThen(() -> {
+            if (!SettingsManager.isMailConfirmed()) {
+                Log.d(TAG, "Email not confirmed, verifying.");
+                checkMailConfirmed(database_url);
+            }
+            startNetworkServices(database_url);
+        });
     }
 
     private void startNetworkServices(String databaseUrl) {
@@ -329,37 +360,48 @@ public class ActivityLanding extends AppCompatActivity implements NavigationView
         }
     }
 
-    private void updateToken(String databaseUrl) {
-        if (!SettingsManager.isMailConfirmed()) {
-            Log.d(TAG, "Email not confirmed, verifying.");
-            checkMailConfirmed(databaseUrl);
-            return;
-        }
-
+    private void checkTokenThen(Runnable onTokenReady) {
         String expireValue = SettingsManager.getTokenExpire();
-        if (expireValue == null || expireValue.isEmpty()) {
-            Log.w(TAG, "Token expiration value missing, forcing log in.");
+        long expireIn;
+        try {
+            if (expireValue == null || expireValue.isEmpty()) {
+                throw new NumberFormatException("Token expiration value is missing.");
+            }
+            expireIn = Long.parseLong(expireValue);
+        } catch (NumberFormatException e) {
+            Log.w(TAG, "Token expiration value missing or corrupt, forcing log in.");
             showUserLoginScreen(true);
             return;
         }
-        long expireIn = Long.parseLong(expireValue);
+
         long now = System.currentTimeMillis() / 1000;
         long refreshThreshold = 15778800; // ~6 months
 
         if (expireIn < now) {
             Log.d(TAG, "Token expired. Refreshing login token.");
             if (InternetConnection.isConnected(this)) {
-                refreshToken(databaseUrl, true);
+                String databaseUrl = SettingsManager.getDatabaseName();
+                refreshToken(databaseUrl, true, onTokenReady);
             } else {
-                alertWarnAndExit(getString(R.string.refresh_token_no_internet));
+                // Expired but offline: do NOT lock the user out of the app.
+                // Offline features keep working, and the reactive
+                // TokenRefreshAuthenticator refreshes the token as soon as the
+                // first online request is made (WorkManager network constraint
+                // or a UI action).
+                Toast.makeText(this, R.string.refresh_token_no_internet, Toast.LENGTH_LONG).show();
+                onTokenReady.run();
             }
         } else if (expireIn - now <= refreshThreshold) {
             Log.d(TAG, "Token will expire soon. Refreshing in advance.");
             if (InternetConnection.isConnected(this)) {
-                refreshToken(databaseUrl, false);
+                String databaseUrl = SettingsManager.getDatabaseName();
+                refreshToken(databaseUrl, false, onTokenReady);
+            } else {
+                onTokenReady.run();
             }
         } else {
             Log.d(TAG, "Token still valid until " + expireIn);
+            onTokenReady.run();
         }
     }
 
@@ -419,6 +461,10 @@ public class ActivityLanding extends AppCompatActivity implements NavigationView
     // Setting tokenExpired to true will send user to login screen, but without option
     // to choose database. This is used only to refresh expired token.
     private void showUserLoginScreen(boolean tokenExpired) {
+        if (isFinishing() || isDestroyed()) {
+            Log.w(TAG, "showUserLoginScreen called on a finished activity; ignoring.");
+            return;
+        }
         Intent intent = new Intent(ActivityLanding.this, ActivityLogin.class);
         if (tokenExpired) {
             SettingsManager.deleteAccessToken();
@@ -434,19 +480,26 @@ public class ActivityLanding extends AppCompatActivity implements NavigationView
         ((TextView) header.findViewById(R.id.tv_email)).setText(ObjectBoxHelper.getUserEmail());
     }
 
-    private void refreshToken(String databaseUrl, boolean warnUser) {
+    private void refreshToken(String databaseUrl, boolean warnUser, Runnable onTokenReady) {
         AuthHelper auth = new AuthHelper(this);
         auth.refreshToken(databaseUrl, warnUser, new AuthHelper.RefreshCallbacks() {
             @Override public void onSuccess() {
                 Log.d(TAG, "Token refreshed successfully.");
+                onTokenReady.run();
             }
 
             @Override public void onExpired() {
+                Log.d(TAG, "Refresh token expired; sending user to login screen.");
                 showUserLoginScreen(true);
             }
 
             @Override public void onError() {
-                alertTokenExpired();
+                // Network/server failure: keep going with the current token
+                Log.d(TAG, "Token refresh failed; continuing with the current token.");
+                if (warnUser) {
+                    alertTokenExpired();
+                }
+                onTokenReady.run();
             }
         });
     }
@@ -701,6 +754,10 @@ public class ActivityLanding extends AppCompatActivity implements NavigationView
     }
 
     protected void alertTokenExpired() {
+        if (isFinishing() || isDestroyed()) {
+            Log.w(TAG, "alertTokenExpired called on a finished activity; ignoring.");
+            return;
+        }
         final AlertDialog.Builder builder = new AlertDialog.Builder(ActivityLanding.this);
         builder.setMessage(getString(R.string.refresh_token_failed))
                 .setCancelable(false)

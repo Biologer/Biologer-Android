@@ -39,13 +39,19 @@ public class RetrofitClient {
                         .addInterceptor(
                                 chain -> {
                                     Request request = chain.request();
-                                    Request.Builder builder = request.newBuilder()
-                                            .header("Authorization", "Bearer " + SettingsManager.getAccessToken());
-                                    request = builder.build();
+                                    String accessToken = SettingsManager.getAccessToken();
+                                    // Don't send the null token value
+                                    if (accessToken != null && !accessToken.isEmpty()) {
+                                        request = request.newBuilder()
+                                                .header("Authorization", "Bearer " + accessToken)
+                                                .build();
+                                    }
 
                                     return chain.proceed(request);
                                 }
-                        );
+                        )
+                        // Reactively refresh an expired token on 401 error
+                        .authenticator(new TokenRefreshAuthenticator());
 
                 if (BuildConfig.DEBUG) {
                     HttpLoggingInterceptor logging = new HttpLoggingInterceptor();

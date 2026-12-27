@@ -30,7 +30,30 @@ public class AuthHelper {
     }
 
     public AuthHelper(Context context) {
-        this.context = context;
+        this.context = context.getApplicationContext();
+    }
+
+    /**
+     * Returns the OAuth client credentials for the given database URL as
+     * {client_id, client_secret}, or null if the URL is unknown. Shared by the
+     * proactive refresh ({@link #refreshToken}) and the reactive one
+     * ({@link org.biologer.biologer.network.TokenRefreshAuthenticator}).
+     */
+    public static String[] getClientCredentials(String databaseUrl) {
+        switch (databaseUrl) {
+            case "https://biologer.rs":
+                return new String[]{"2", BuildConfig.BiologerRS_Key};
+            case "https://biologer.hr":
+                return new String[]{"2", BuildConfig.BiologerHR_Key};
+            case "https://biologer.ba":
+                return new String[]{"2", BuildConfig.BiologerBA_Key};
+            case "https://biologer.me":
+                return new String[]{"2", BuildConfig.BiologerME_Key};
+            case "https://dev.biologer.rs":
+                return new String[]{"6", BuildConfig.BiologerDEV_Key};
+            default:
+                return null;
+        }
     }
 
     /**
@@ -47,37 +70,17 @@ public class AuthHelper {
             return;
         }
 
-        String apiKey;
-        String clientId;
-        switch (databaseUrl) {
-            case "https://biologer.rs":
-                apiKey = BuildConfig.BiologerRS_Key;
-                clientId = "2";
-                break;
-            case "https://biologer.hr":
-                apiKey = BuildConfig.BiologerHR_Key;
-                clientId = "2";
-                break;
-            case "https://biologer.ba":
-                apiKey = BuildConfig.BiologerBA_Key;
-                clientId = "2";
-                break;
-            case "https://biologer.me":
-                apiKey = BuildConfig.BiologerME_Key;
-                clientId = "2";
-                break;
-            case "https://dev.biologer.rs":
-                apiKey = BuildConfig.BiologerDEV_Key;
-                clientId = "6";
-                break;
-            default:
-                Log.e(TAG, "Unknown database URL: " + databaseUrl);
-                if (warnUser) {
-                    Toast.makeText(context, R.string.database_url_empty, Toast.LENGTH_LONG).show();
-                }
-                cb.onError();
-                return;
+        String[] credentials = getClientCredentials(databaseUrl);
+        if (credentials == null) {
+            Log.e(TAG, "Unknown database URL: " + databaseUrl);
+            if (warnUser) {
+                Toast.makeText(context, R.string.database_url_empty, Toast.LENGTH_LONG).show();
+            }
+            cb.onError();
+            return;
         }
+        String clientId = credentials[0];
+        String apiKey = credentials[1];
 
         if (!InternetConnection.isConnected(context)) {
             if (warnUser) {
@@ -108,8 +111,19 @@ public class AuthHelper {
 
                 if (response.isSuccessful() && response.body() != null) {
                     RefreshTokenResponse body = response.body();
+                    if (body.getAccessToken() == null || body.getAccessToken().isEmpty()) {
+                        Log.e(TAG, "Refresh response contained no access token.");
+                        if (warnUser) {
+                            Toast.makeText(context, R.string.refresh_token_failed, Toast.LENGTH_LONG).show();
+                        }
+                        cb.onError();
+                        return;
+                    }
                     SettingsManager.setAccessToken(body.getAccessToken());
-                    SettingsManager.setRefreshToken(body.getRefreshToken());
+                    // Keep the old refresh token if the server did not send a new one.
+                    if (body.getRefreshToken() != null && !body.getRefreshToken().isEmpty()) {
+                        SettingsManager.setRefreshToken(body.getRefreshToken());
+                    }
                     long expireAt = (System.currentTimeMillis() / 1000) + body.getExpiresIn();
                     SettingsManager.setTokenExpire(String.valueOf(expireAt));
                     Log.d(TAG, "Token refreshed. Expires at: " + expireAt);
