@@ -24,9 +24,11 @@ public class EntryDb {
     private boolean uploaded;
     private boolean modified;
     // True while a deletion of this observation on the server is still pending
-    // (queued in DeleteRecordWorker). Upload workers skip such records so a
-    // DELETE never races with a later POST/PUT of the same record.
+    // (queued in DeleteRecordWorker)
     private boolean pendingDelete;
+    // Increased on user edit. Upload workers capture it before uploading and 
+    // compare it after the server response
+    private long editVersion;
     private long taxonId;
     // TODO timedCoundId should be deleted in the future
     private Integer timedCoundId;
@@ -300,6 +302,18 @@ public class EntryDb {
 
     public void setPendingDelete(boolean pendingDelete) {
         this.pendingDelete = pendingDelete;
+    }
+
+    public long getEditVersion() {
+        return editVersion;
+    }
+
+    public void setEditVersion(long editVersion) {
+        this.editVersion = editVersion;
+    }
+
+    public void incrementEditVersion() {
+        this.editVersion++;
     }
 
     public static EntryDb getEntryFieldsFromData(FieldObservationData data) {

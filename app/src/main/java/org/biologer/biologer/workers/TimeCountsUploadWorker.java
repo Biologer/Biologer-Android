@@ -47,6 +47,9 @@ public class TimeCountsUploadWorker extends Worker {
             TimedCountDb timedCount = ObjectBoxHelper.getTimeCountById(timedCountId);
             if (timedCount == null) return Result.success();
 
+            // Capture the edited observations before uploading (lost-update protection)
+            long uploadedEditVersion = timedCount.getEditVersion();
+
             // Records marked for deletion are handled by DeleteRecordWorker.
             if (timedCount.isPendingDelete()) {
                 Log.i(TAG, "TimedCount " + timedCountId + " is marked for deletion, skipping upload.");
@@ -123,11 +126,33 @@ public class TimeCountsUploadWorker extends Worker {
                             .build());
                 }
 
-                timedCount.setServerId(newServerId);
-                timedCount.setUploaded(true);
-                timedCount.setModified(false);
+                // Lost-update protection
+                TimedCountDb fresh = ObjectBoxHelper.getTimeCountById(timedCountId);
+                if (fresh == null) {
+                    // Record was deleted locally while the upload was in flight.
+                    Log.i(TAG, "TimedCount " + timedCountId + " was removed during upload, skipping sync write.");
+                    return Result.success();
+                }
+                if (fresh.isPendingDelete()) {
+                    // Marked for deletion during the upload; DeleteRecordWorker handles it.
+                    Log.i(TAG, "TimedCount " + timedCountId + " was marked for deletion during upload, skipping sync write.");
+                    return Result.success();
+                }
 
-                long localId = ObjectBoxHelper.setTimedCount(timedCount);
+                fresh.setServerId(newServerId);
+                fresh.setUploaded(true);
+                if (fresh.getEditVersion() == uploadedEditVersion) {
+                    // No local edit happened during the upload: safe to mark synced.
+                    fresh.setModified(false);
+                } else {
+                    // The record was edited during the upload. Keep modified=true and
+                    // the fresh (edited) field values so the next sync re-uploads the
+                    // new data — the edit is not lost.
+                    Log.i(TAG, "TimedCount " + timedCountId
+                            + " was edited during upload; keeping modified=true for the next sync.");
+                }
+
+                long localId = ObjectBoxHelper.setTimedCount(fresh);
 
                 Log.d(TAG, "TimedCount " + timedCountId
                         + " (returned local ID " + localId +

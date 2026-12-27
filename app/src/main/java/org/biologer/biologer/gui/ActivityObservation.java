@@ -996,6 +996,15 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
 
     private long saveEntryToObjectBox() {
         EntryDb entry = viewModel.getObservation();
+
+        // Don't loose updates if entry is changed
+        if (entry != null && entry.getId() != 0) {
+            EntryDb stored = ObjectBoxHelper.getObservationById(entry.getId());
+            if (stored != null) {
+                entry.setEditVersion(stored.getEditVersion() + 1);
+            }
+        }
+
         long entryId = ObjectBoxHelper.setObservation(entry);
         EntryDb savedEntry = ObjectBoxHelper.getObservationById(entryId);
 

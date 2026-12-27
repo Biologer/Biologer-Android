@@ -16,9 +16,11 @@ public class TimedCountDb {
     private boolean uploaded;
     private boolean modified;
     // True while a deletion of this timed count on the server is still pending
-    // (queued in DeleteRecordWorker). Upload workers skip such records so a
-    // DELETE never races with a later POST/PUT of the same record.
+    // (queued in DeleteRecordWorker)
     private boolean pendingDelete;
+    // Increasing counter on user edit. Upload workers capture it before uploading 
+    // and compare it after the server response
+    private long editVersion;
     private String startTime;
     private String endTime;
     private Integer countDurationMinutes;
@@ -118,6 +120,8 @@ public class TimedCountDb {
         setServerId(viewModel.getServerId());
         setUploaded(viewModel.isUploaded());
         setModified(true);
+        // Bump the edit version so upload workers can detect edits (lost-update protection)
+        incrementEditVersion();
         setStartTime(viewModel.getStartTimeString());
         setEndTime(viewModel.getEndTimeString());
         setCountDurationMinutes(viewModel.getCountDuration());
@@ -305,6 +309,18 @@ public class TimedCountDb {
 
     public void setPendingDelete(boolean pendingDelete) {
         this.pendingDelete = pendingDelete;
+    }
+
+    public long getEditVersion() {
+        return editVersion;
+    }
+
+    public void setEditVersion(long editVersion) {
+        this.editVersion = editVersion;
+    }
+
+    public void incrementEditVersion() {
+        this.editVersion++;
     }
 
     public static void syncTimeCountFieldsFromData(TimedCountDb existing, TimedCountData serverData) {

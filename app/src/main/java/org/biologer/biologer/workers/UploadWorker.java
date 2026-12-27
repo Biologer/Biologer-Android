@@ -60,9 +60,7 @@ public class UploadWorker extends Worker {
         WorkManager workManager = WorkManager.getInstance(getApplicationContext());
         int replenishAttempt = getInputData().getInt("replenish_attempt", 0);
 
-        // Re-enqueue deletions that are still pending (e.g. the app was killed
-        // while a delete worker was retrying). Unique work names make this safe
-        // to call repeatedly.
+        // Re-enqueue deletions that are still pending (e.g. the app killed)
         DeleteRecordWorker.enqueueForPendingDeletes(getApplicationContext());
 
         // 1. Get the timed counts pending sync (excluding records marked for deletion)
@@ -125,9 +123,7 @@ public class UploadWorker extends Worker {
             }
         }
 
-        // 4. One chain per timed count: upload the timed count first, then its
-        // observations. A failing timed count only cancels its own children —
-        // other chains keep running.
+        // 4. Upload the timed count first, then its observations
         int timedCountIndex = 0;
         for (TimedCountDb timedCount : pendingTimedCounts) {
             List<OneTimeWorkRequest> children = observationRequestsByTimedCount.remove(timedCount.getId());
@@ -152,15 +148,14 @@ public class UploadWorker extends Worker {
             );
 
             if (children != null && !children.isEmpty()) {
-                // then(): observations are uploaded only if the timed count upload
-                // succeeded, which guarantees the server ID is available for them.
+                // observations are uploaded if the timed count upload succeeded
                 continuation = continuation.then(children);
             }
 
             continuation.enqueue();
         }
 
-        // 5. Standalone observations upload independently of the timed counts.
+        // 5. Standalone observations upload independently of the timed counts
         if (!standaloneRequests.isEmpty()) {
             workManager.beginUniqueWork(
                             "entry_upload_chain_standalone",

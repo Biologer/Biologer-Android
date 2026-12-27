@@ -629,7 +629,9 @@ public class ActivityLanding extends AppCompatActivity implements NavigationView
         // app was killed). Idempotent thanks to unique work names.
         DeleteRecordWorker.enqueueForPendingDeletes(this);
 
-        if (ObjectBoxHelper.getUnsyncedCount() > 0) {
+        // Upload-only count, while the pending deletions are handled by
+        // DeleteRecordWorker
+        if (ObjectBoxHelper.getUnsyncedUploadCount() > 0) {
             Log.d(TAG, "Uploading entries to the online database.");
             OneTimeWorkRequest request =
                     new OneTimeWorkRequest.Builder(UploadWorker.class)
@@ -716,7 +718,9 @@ public class ActivityLanding extends AppCompatActivity implements NavigationView
     }
 
     public void updateMenuIconVisibility() {
-        long numberForUpload = ObjectBoxHelper.getUnsyncedCount();
+        // Upload-only count: the menu icon means "upload", and pending
+        // deletions are handled by DeleteRecordWorker, not by the upload.
+        long numberForUpload = ObjectBoxHelper.getUnsyncedUploadCount();
         Log.d(TAG, "Should disable buttons? There are " + numberForUpload + " items for upload.");
         // Enable/disable the upload button
         setMenuIconVisibility(numberForUpload != 0);

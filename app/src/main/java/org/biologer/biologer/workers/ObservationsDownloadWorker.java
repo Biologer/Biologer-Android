@@ -249,8 +249,15 @@ public class ObservationsDownloadWorker extends Worker {
                     Log.d(TAG, "Server has " + (serverActivity == null ? 0 : serverActivity.size())
                             + " activities. Updating local entry " + data.getId());
 
-                    // Part 1. Update observation fields
-                    EntryDb.syncEntryFieldsFromData(existing, data);
+                    // Part 1. Update observation fields — but never overwrite a
+                    // record that has unsynced local changes. The upload pipeline
+                    // will push them later.
+                    if (existing.isModified() || !existing.isUploaded()) {
+                        Log.i(TAG, "Entry " + data.getId()
+                                + " has unsynced local changes, keeping the local version (fields not overwritten).");
+                    } else {
+                        EntryDb.syncEntryFieldsFromData(existing, data);
+                    }
                     addedObservationIds.add(existing.getId());
 
                         // Part 2: Update photos

@@ -259,6 +259,46 @@ public class ObjectBoxHelper {
         return unsynced;
     }
 
+    /**
+     * Counts records that the upload pipeline should sync: observations and
+     * timed counts that are 1) not uploaded yet or 2) modified locally, but 
+     * not marked for deletations. Pending deletions are handled by 
+     * {@link org.biologer.biologer.workers.DeleteRecordWorker} and must
+     * not trigger or replenish the master upload.
+     * <p>
+     * Use {@link #getUnsyncedCount()} instead when pending deletions also
+     * matter — e.g. for gating logout, which wipes all local data and would
+     * otherwise orphan records whose deletion never reached the server.
+     *
+     * @return the count of records waiting to be uploaded.
+     */
+    public static long getUnsyncedUploadCount() {
+        Box<EntryDb> entryBox = App.get().getBoxStore().boxFor(EntryDb.class);
+        Box<TimedCountDb> timedBox = App.get().getBoxStore().boxFor(TimedCountDb.class);
+
+        long unsynced;
+
+        // Count observations waiting for upload (not pending deletion)
+        try (Query<EntryDb> query = entryBox.query(
+                EntryDb_.uploaded.equal(false)
+                        .or(EntryDb_.modified.equal(true))
+                        .and(EntryDb_.pendingDelete.equal(false))
+        ).build()) {
+            unsynced = query.count();
+        }
+
+        // Count timed counts waiting for upload (not pending deletion)
+        try (Query<TimedCountDb> query = timedBox.query(
+                TimedCountDb_.uploaded.equal(false)
+                        .or(TimedCountDb_.modified.equal(true))
+                        .and(TimedCountDb_.pendingDelete.equal(false))
+        ).build()) {
+            unsynced = unsynced + query.count();
+        }
+
+        return unsynced;
+    }
+
     public static TaxonDb getTaxonById(long taxonId) {
         Box<TaxonDb> box = App.get().getBoxStore().boxFor(TaxonDb.class);
         try (Query<TaxonDb> query = box.query(TaxonDb_.id.equal(taxonId)).build()) {

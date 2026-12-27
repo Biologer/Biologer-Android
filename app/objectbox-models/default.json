@@ -104,7 +104,7 @@
     },
     {
       "id": "11:1544941449612204904",
-      "lastPropertyId": "42:1102759989120805250",
+      "lastPropertyId": "43:7875613226350190954",
       "name": "EntryDb",
       "properties": [
         {
@@ -277,6 +277,11 @@
           "id": "42:1102759989120805250",
           "name": "pendingDelete",
           "type": 1
+        },
+        {
+          "id": "43:7875613226350190954",
+          "name": "editVersion",
+          "type": 6
         }
       ],
       "relations": [
@@ -664,7 +669,7 @@
     },
     {
       "id": "22:5077654541060987432",
-      "lastPropertyId": "30:3972860191601697047",
+      "lastPropertyId": "31:1843842353125244178",
       "name": "TimedCountDb",
       "properties": [
         {
@@ -812,6 +817,11 @@
           "id": "30:3972860191601697047",
           "name": "pendingDelete",
           "type": 1
+        },
+        {
+          "id": "31:1843842353125244178",
+          "name": "editVersion",
+          "type": 6
         }
       ],
       "relations": [

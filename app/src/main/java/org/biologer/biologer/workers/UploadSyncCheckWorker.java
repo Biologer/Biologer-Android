@@ -71,7 +71,9 @@ public class UploadSyncCheckWorker extends Worker {
             return Result.success();
         }
 
-        long unsyncedCount = ObjectBoxHelper.getUnsyncedCount();
+        // Use the upload-only count, while records pending deletion will be handled by
+        // DeleteRecordWorker
+        long unsyncedCount = ObjectBoxHelper.getUnsyncedUploadCount();
         if (unsyncedCount > 0 && replenishAttempt < MAX_REPLENISH_ATTEMPTS) {
             Log.d(TAG, unsyncedCount + " records still unsynced. Re-enqueuing upload (replenish attempt "
                     + (replenishAttempt + 1) + ").");

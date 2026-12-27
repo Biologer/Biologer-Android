@@ -93,6 +93,7 @@ public class FragmentLogout extends Fragment {
     }
 
     private void logoutEnableDisable(MaterialButton button, TextView textView) {
+        // Logout wipes all local data – pending server-side deletion must block logout
         long unsyncedCount = ObjectBoxHelper.getUnsyncedCount();
         Log.d(TAG, "There are " + unsyncedCount + " entries in the list.");
         if (unsyncedCount >= 1) {

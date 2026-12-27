@@ -383,7 +383,7 @@ public class FragmentLanding extends BaseObservationListFragment {
                                 Log.d(TAG, "Scrolling to the top of the list (less than 5 items at the top).");
                                 binding.recycledViewEntries.post(() -> {
                                     if (!isUploadInProgress() &&
-                                            ObjectBoxHelper.getUnsyncedCount() > 0 &&
+                                            ObjectBoxHelper.getUnsyncedUploadCount() > 0 &&
                                             NetworkServicesHelper.shouldDownload(getContext())) {
                                         ((ActivityLanding) requireActivity()).uploadRecords();
                                     }

@@ -25,7 +25,9 @@ import org.biologer.biologer.sql.TimedCountDb;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import okhttp3.MediaType;
 import okhttp3.MultipartBody;
@@ -64,10 +66,13 @@ public class ObservationUploadWorker extends Worker {
             return Result.success();
         }
 
-        // Verify the timed count this observation belongs to is in a sendable
-        // state: it must exist locally, must not be pending deletion, and must
-        // already have a server ID (otherwise the observation would be orphaned
-        // on the server without its timed count).
+        // Capture the edited observations before uploading (lost-update protection)
+        long uploadedEditVersion = entry.getEditVersion();
+
+        // Verify if timed count is OK to upload observations to it
+        // - it must exist locally
+        // - it must not be pending deletion
+        // - it must have a server ID
         Long timedCountId = entry.getTimeCountId();
         if (timedCountId != null) {
             TimedCountDb timedCount = ObjectBoxHelper.getTimeCountById(timedCountId);
@@ -175,11 +180,11 @@ public class ObservationUploadWorker extends Worker {
                 Long serverId = responseData != null ? responseData.getId() : null;
 
                 if (serverId == null) {
-                    // Server accepted the request but returned no ID. Persist the
-                    // photo state we have, but do NOT mark the entry as uploaded —
-                    // otherwise the next edit would take the create path and
-                    // produce a duplicate observation on the server.
-                    ObjectBoxHelper.setObservation(entry);
+                    // Server accepted the request but returned no ID. Do NOT mark
+                    // the entry as uploaded — otherwise the next edit would take
+                    // the create path and produce a duplicate observation on the
+                    // server. Photo state (serverPath/serverUploadedAt) was
+                    // already persisted per-photo in uploadPhotoSync().
                     Log.e(TAG, "Server returned no ID for entry " + entryId);
                     return Result.failure(new Data.Builder()
                             .putInt("error_code", 0)
@@ -187,30 +192,71 @@ public class ObservationUploadWorker extends Worker {
                             .build());
                 }
 
-                // Part 1: Update the entry itself
-                entry.setServerId(serverId);
-                entry.setUploaded(true);
-                entry.setModified(false);
+                // Lost-update protection
+                EntryDb fresh = ObjectBoxHelper.getObservationById(entryId);
+                if (fresh == null) {
+                    // Record was deleted locally while the upload was in flight.
+                    Log.i(TAG, "Entry " + entryId + " was removed during upload, skipping sync write.");
+                    return Result.success();
+                }
+                if (fresh.isPendingDelete()) {
+                    // Marked for deletion during the upload; DeleteRecordWorker handles it.
+                    Log.i(TAG, "Entry " + entryId + " was marked for deletion during upload, skipping sync write.");
+                    return Result.success();
+                }
 
-                // Part 2: Update the photos with the ID and URL 1received from the server
+                // Part 1: Update the entry itself
+                fresh.setServerId(serverId);
+                fresh.setUploaded(true);
+                if (fresh.getEditVersion() == uploadedEditVersion) {
+                    // No local edit happened during the upload: safe to mark synced.
+                    fresh.setModified(false);
+                } else {
+                    // The record was edited while the upload was in flight. Keep
+                    // modified=true and the fresh (edited) field values so the
+                    // next sync re-uploads the new data — the edit is not lost.
+                    Log.i(TAG, "Entry " + entryId
+                            + " was edited during upload; keeping modified=true for the next sync.");
+                }
+
+                // Part 2: Update the photos with the ID and URL received from the server.
                 List<APIEntryResponse.PhotoResponseData> photosFromServer = responseData.getPhotos();
                 if (photosFromServer != null && !photosFromServer.isEmpty()) {
+                    Set<Long> matchedServerPhotoIds = new HashSet<>();
 
-                    for (PhotoDb localPhoto : entry.photos) {
-                        if (localPhoto.getLocalPath() == null || localPhoto.getLocalPath().isEmpty()) {
-                            // Photo has not been downloaded to this device yet,
+                    for (PhotoDb localPhoto : fresh.photos) {
+                        if (localPhoto.getServerId() > 0) {
+                            // Known photo: match by server ID.
+                            for (APIEntryResponse.PhotoResponseData serverPhoto : photosFromServer) {
+                                if (serverPhoto.getId() != null
+                                        && serverPhoto.getId() == localPhoto.getServerId()
+                                        && matchedServerPhotoIds.add(serverPhoto.getId())) {
+                                    localPhoto.setServerPath(serverPhoto.getPath());
+                                    localPhoto.setServerUrl(serverPhoto.getUrl());
+                                    break;
+                                }
+                            }
+                            continue;
+                        }
+
+                        if (localPhoto.getServerPath() == null || localPhoto.getServerPath().isEmpty()) {
+                            // Photo has not been uploaded to the server (or was
+                            // downloaded from the server without a local file):
                             // nothing to match it against.
                             continue;
                         }
-                        String localFileName = new File(localPhoto.getLocalPath()).getName();
+                        String serverSideName = new File(localPhoto.getServerPath()).getName();
 
                         for (APIEntryResponse.PhotoResponseData serverPhoto : photosFromServer) {
-                            Log.d(TAG, "Local: " + localFileName + "; Server: " + serverPhoto.getPath());
-                            if (serverPhoto.getPath() != null && serverPhoto.getPath().contains(localFileName)) {
+                            if (serverPhoto.getPath() != null
+                                    && serverPhoto.getPath().endsWith("/" + serverSideName)
+                                    && matchedServerPhotoIds.add(serverPhoto.getId())) {
                                 localPhoto.setServerId(serverPhoto.getId());
                                 localPhoto.setServerPath(serverPhoto.getPath());
                                 localPhoto.setServerUrl(serverPhoto.getUrl());
-                                Log.d(TAG, "Photo updated: Local " + localFileName + " now has Server ID " + serverPhoto.getId());
+                                Log.d(TAG, "Photo matched by server file name '" + serverSideName
+                                        + "': local photo " + localPhoto.getId()
+                                        + " now has Server ID " + serverPhoto.getId());
                                 break;
                             }
                         }
@@ -220,24 +266,25 @@ public class ObservationUploadWorker extends Worker {
                 // Part 3: Update activity logs from server response
                 List<FieldObservationDataActivity> activityItems = responseData.getActivity();
                 if (activityItems != null && !activityItems.isEmpty()) {
+                    EntryDb entryToSave = fresh;
 
                     App.get().getBoxStore().runInTx(() -> {
                         // Clear existing activity from ObjectBox
-                        entry.observationActivity.clear();
+                        entryToSave.observationActivity.clear();
 
                         for (FieldObservationDataActivity activity : activityItems) {
                             ObservationActivityDb activityLog = FieldObservationDataActivity
                                     .getObservationActivityDb(activity);
 
-                            activityLog.entry.setTarget(entry);
-                            entry.observationActivity.add(activityLog);
+                            activityLog.entry.setTarget(entryToSave);
+                            entryToSave.observationActivity.add(activityLog);
                         }
 
-                        App.get().getBoxStore().boxFor(EntryDb.class).put(entry);
+                        App.get().getBoxStore().boxFor(EntryDb.class).put(entryToSave);
                     });
                 }
 
-                ObjectBoxHelper.setObservation(entry);
+                ObjectBoxHelper.setObservation(fresh);
 
                 Log.d(TAG, "Entry " + entryId + " successfully synced with server ID: " + serverId);
                 Data output = new Data.Builder()

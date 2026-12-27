@@ -217,10 +217,17 @@ public class TimeCountsDownloadWorker extends Worker {
                                 entryToUse.setTimeCountId(localTimeCountId);
                                 Log.d(TAG, "Creating new observation for server observation ID " + observation.getId());
                             } else {
-                                // Existing entry - Update fields
+                                // Existing entry – Update fields (unless the entry
+                                // has unsynced local changes, which must not be
+                                // overwritten by the server state)
                                 entryToUse = existingEntry;
-                                EntryDb.syncEntryFieldsFromData(entryToUse, observation);
-                                Log.d(TAG, "Updating existing observation for server observation ID " + observation.getId());
+                                if (existingEntry.isModified() || !existingEntry.isUploaded()) {
+                                    Log.i(TAG, "Observation " + observation.getId()
+                                            + " has unsynced local changes, keeping the local version (fields not overwritten).");
+                                } else {
+                                    EntryDb.syncEntryFieldsFromData(entryToUse, observation);
+                                    Log.d(TAG, "Updating existing observation for server observation ID " + observation.getId());
+                                }
                             }
 
                             entryToUse.setTimeCountId(localTimeCountId);
@@ -294,8 +301,14 @@ public class TimeCountsDownloadWorker extends Worker {
                     Log.d(TAG, "Server has " + (serverActivity == null ? 0 : serverActivity.size())
                             + " activities. Updating local time count " + data.getId());
 
-                    // Part 1. Update the timed count fields
-                    TimedCountDb.syncTimeCountFieldsFromData(existing, data);
+                    // Part 1. Update the timed count fields — but never overwrite
+                    // a record that has unsynced local changes
+                    if (existing.isModified() || !existing.isUploaded()) {
+                        Log.i(TAG, "TimedCount " + data.getId()
+                                + " has unsynced local changes, keeping the local version (fields not overwritten).");
+                    } else {
+                        TimedCountDb.syncTimeCountFieldsFromData(existing, data);
+                    }
                     addedTimedCountIds.add(existing.getId());
 
                     // Part 2. Update the activity log for time counts (only when it grew)
