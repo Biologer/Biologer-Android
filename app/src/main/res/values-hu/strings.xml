@@ -119,6 +119,7 @@
     <string name="only_wifi">Csak WiFi hálózatokon</string>
     <string name="any_network">Bármely hálózaton</string>
     <string name="always_ask">Mindig kérdezze meg a felhasználót</string>
+    <string name="manual_only">Csak kézzel</string>
     <string name="found_on">Megtalálva ekkor:</string>
     <string name="preferences_data_entry">Adatbevitel</string>
     <string name="allow_english_names">Mindig listázd az angol neveket</string>
@@ -530,6 +531,11 @@
     <plurals name="upload_failed_items">
         <item quantity="one">%d elem feltöltése nem sikerült.</item>
         <item quantity="other">%d elem feltöltése nem sikerült.</item>
+    </plurals>
+    <string name="upload_now_title">Szeretné most feltölteni a megfigyeléseket?</string>
+    <plurals name="records_waiting_to_upload">
+        <item quantity="one">%d megfigyelés vár feltöltésre. Szeretné most feltölteni?</item>
+        <item quantity="other">%d megfigyelés vár feltöltésre. Szeretné most feltölteni?</item>
     </plurals>
     <string name="all_data_uploaded_successfully">Minden adat sikeresen feltöltve!</string>
     <string name="upload_status">Feltöltés állapota</string>

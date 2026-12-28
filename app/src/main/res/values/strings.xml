@@ -111,7 +111,7 @@
     <string name="only_wifi">Only on WiFi networks</string>
     <string name="any_network">On any network</string>
     <string name="always_ask">Always ask user</string>
-    <string name="manual_only">Manual only, never automatically</string>
+    <string name="manual_only">Manual only</string>
     <string name="found_on">Found on</string>
     <string name="preferences_data_entry">Data entry</string>
     <string name="allow_english_names">Always list english names</string>

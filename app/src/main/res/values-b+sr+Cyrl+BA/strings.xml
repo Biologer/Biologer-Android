@@ -115,6 +115,7 @@
     <string name="only_wifi">Само на бежичној мрежи (WiFi)</string>
     <string name="any_network">На било којој мрежи</string>
     <string name="always_ask">Увијек питај корисника</string>
+    <string name="manual_only">Само ручно</string>
     <string name="found_on">Нађено на</string>
     <string name="preferences_data_entry">Унос података</string>
     <string name="allow_english_names">Претражуј и називе на енглеском</string>
@@ -518,6 +519,12 @@
         <item quantity="one">Не могу послати %d ставку.</item>
         <item quantity="few">Не могу послати %d ставке.</item>
         <item quantity="other">Не могу послати %d ставки.</item>
+    </plurals>
+    <string name="upload_now_title">Да пошаљем ставке сада?</string>
+    <plurals name="records_waiting_to_upload">
+        <item quantity="one">%d ставка чека слање. Да је пошаљем сада?</item>
+        <item quantity="few">%d ставки чека слање. Да их пошаљем сада?</item>
+        <item quantity="other">%d ставки чека слање. Да их пошаљем сада?</item>
     </plurals>
     <string name="all_data_uploaded_successfully">Сви подаци су успјешно послати!</string>
     <string name="upload_status">Статус слања</string>

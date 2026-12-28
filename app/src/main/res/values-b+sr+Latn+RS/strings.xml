@@ -129,6 +129,7 @@
     <string name="only_wifi">Samo na bežičnoj mreži (WiFi)</string>
     <string name="any_network">Na bilo kojoj mreži</string>
     <string name="always_ask">Uvek pitaj korisnika</string>
+    <string name="manual_only">Samo ručno</string>
     <string name="found_on">Nađeno na</string>
     <string name="preferences_data_entry">Unos podataka</string>
     <string name="allow_english_names">Pretražuj i nazive na engleskom</string>
@@ -532,6 +533,12 @@
         <item quantity="one">Ne mogu da pošaljem %d unos.</item>
         <item quantity="few">Ne mogu da pošaljem %d unosa.</item>
         <item quantity="other">Ne mogu da pošaljem %d unosa.</item>
+    </plurals>
+    <string name="upload_now_title">Da pošaljem unose sada?</string>
+    <plurals name="records_waiting_to_upload">
+        <item quantity="one">%d unos čeka slanje. Da ga pošaljem sada?</item>
+        <item quantity="few">%d unosa čeka slanje. Da ih pošaljem sada?</item>
+        <item quantity="other">%d unosa čeka slanje. Da ih pošaljem sada?</item>
     </plurals>
     <string name="all_data_uploaded_successfully">Svi podaci su uspešno poslati!</string>
     <string name="upload_status">Status slanja</string>
