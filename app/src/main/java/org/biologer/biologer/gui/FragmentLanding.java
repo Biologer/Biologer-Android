@@ -590,6 +590,7 @@ public class FragmentLanding extends BaseObservationListFragment {
             if (showUploaded) {
                 if (NetworkServicesHelper.shouldDownload(getContext())) {
                     FragmentLanding.this.downloadNewerData();
+                    FragmentLanding.this.uploadOnManualRefresh();
                 } else {
                     new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
                             .setTitle(R.string.download_data_title)
@@ -597,6 +598,7 @@ public class FragmentLanding extends BaseObservationListFragment {
                             .setPositiveButton(R.string.yes, (dialog, which) -> {
                                 Log.d(TAG, "User manually accepted a one-time data download.");
                                 FragmentLanding.this.downloadNewerData();
+                                FragmentLanding.this.uploadOnManualRefresh();
                             })
                             .setNegativeButton(R.string.no, (dialog, which) -> {
                                 binding.swipeRefreshLayout.setRefreshing(false);
@@ -741,6 +743,12 @@ public class FragmentLanding extends BaseObservationListFragment {
                 .then(observationRequest)
                 .then(photoRequest)
                 .enqueue();
+    }
+
+    private void uploadOnManualRefresh() {
+        if (getActivity() instanceof ActivityLanding) {
+            ((ActivityLanding) getActivity()).uploadRecords();
+        }
     }
 
     private void downloadOlderData() {
