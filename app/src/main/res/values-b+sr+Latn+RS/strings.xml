@@ -230,6 +230,16 @@
     <string name="message_should_download">Označili ste novu taksonomsku grupu koju Biologer treba da preuzme sa mreže. Preporučujemo da to uradite odmah, ali možete osvežiti celu listu iz Podešavanja, kada dođete do stabilne mreže.</string>
     <string name="download">Preuzmi</string>
     <string name="serbian_flag">Srpska zastava</string>
+    <string name="textAbout3">"Hvala vam na doprinosu! Naši urednici će proveriti svaki unos koji zabeležite, a podaci će biti korišćeni za nauku i zaštitu prirode. Podaci ostaju i dalje vaši i dele se pod licencom koju izaberete."</string>
+    <string name="textAbout4">"Saznajte više o Biologer projektu, timu i zajednici na: "</string>
+    <string name="info_biologer_org_url">https://info.biologer.org/sr</string>
+    <string name="photo_location_prompt">"Izabrana fotografija je snimljena na drugoj lokaciji. Da li želite da izvučete koordinate nalaza iz fotografije ili da koristite trenutnu lokaciju sa uređaja?"</string>
+    <string name="photo_date_prompt">"Izabrana fotografija nije snimljena sada. Da li želite da izvučete vreme i datum nalaza iz fotografije ili da koristite trenutno vreme sa uređaja?"</string>
+    <string name="always_use_photo_data">"Uvek radi ovo"</string>
+    <string name="use_photo_location">"Izvuci koordinate"</string>
+    <string name="use_device_location">"Zadrži lokaciju"</string>
+    <string name="use_photo_date">"Izvuci datum"</string>
+    <string name="use_device_date">"Zadrži datum"</string>
     <string name="flag_image">Slika sa zastavom</string>
     <string name="export_licence_10">CC BY-SA 4.0</string>
     <string name="export_licence_20">CC BY-SA-NC 4.0</string>
@@ -452,8 +462,8 @@
     <string name="duration">Trajanje:</string>
     <string name="channel_location">Praćenje lokacije</string>
     <string name="channel_location_description">Prikazuje obaveštenje dok prikuplja lokaciju tokom brojanja vrsta.</string>
-    <string name="gps_quality_warning_notification">Slab GPS signal – snimljena ruta može biti netačna.</string>
-    <string name="gps_quality_warning_message">GPS preciznost je bila lošija od 50 m duže od 2 minuta. Snimljena ruta može biti netačna zbog slabog GPS signala, starijeg hardvera uređaja ili oblačnosti/krošanja drveća.</string>
+    <string name="gps_quality_warning_notification">Slab GPS signal – snimljena ruta možda nije tačna.</string>
+    <string name="gps_quality_warning_message">GPS preciznost je bila lošija od 50 m duže od 2 minuta. Snimljena ruta možda nije tačna zbog slabog GPS signala, starijeg hardvera uređaja ili oblačnosti/krošnje drveća.</string>
     <string name="timed_count_finished">Vremensko brojanje je završeno! Sada možete da proverite, uredite ili sačuvate vaše podatke.</string>
     <string name="error_fetching_user_data">Ne mogu da dobijem podatke o korisniku: podaci su prazni.</string>
     <string name="error_fetching_user_data1">Ne mogu da dobijem podatke o korisniku: odgovor je prazan.</string>
@@ -530,15 +540,15 @@
     <string name="empty_coordinates">Koordinate su prazne!</string>
     <string name="could_not_access_icon">Pristup ikonici za slanje nije moguć.</string>
     <plurals name="upload_failed_items">
-        <item quantity="one">Ne mogu da pošaljem %d unos.</item>
-        <item quantity="few">Ne mogu da pošaljem %d unosa.</item>
-        <item quantity="other">Ne mogu da pošaljem %d unosa.</item>
+        <item quantity="one">Ne mogu da pošaljem %d nalaz.</item>
+        <item quantity="few">Ne mogu da pošaljem %d nalaza.</item>
+        <item quantity="other">Ne mogu da pošaljem %d nalaza.</item>
     </plurals>
-    <string name="upload_now_title">Da pošaljem unose sada?</string>
+    <string name="upload_now_title">Da li da pošaljem podatke?</string>
     <plurals name="records_waiting_to_upload">
-        <item quantity="one">%d unos čeka slanje. Da ga pošaljem sada?</item>
-        <item quantity="few">%d unosa čeka slanje. Da ih pošaljem sada?</item>
-        <item quantity="other">%d unosa čeka slanje. Da ih pošaljem sada?</item>
+        <item quantity="one">%d nalaz je na čekanju. Da li da ga pošaljem sada?</item>
+        <item quantity="few">%d nalaza su na čekanju. Da li da ih pošaljem sada?</item>
+        <item quantity="other">%d nalaza je na čekanju. Da li da ih pošaljem sada?</item>
     </plurals>
     <string name="all_data_uploaded_successfully">Svi podaci su uspešno poslati!</string>
     <string name="upload_status">Status slanja</string>
@@ -568,24 +578,14 @@
 
     <!-- Wind direction labels -->
     <string name="wind_direction_empty">—</string>
-    <string name="wind_n">Sever</string>
-    <string name="wind_ne">Severoistok</string>
-    <string name="wind_e">Istok</string>
-    <string name="wind_se">Jugoistok</string>
-    <string name="wind_s">Jug</string>
-    <string name="wind_sw">Jugozapad</string>
-    <string name="wind_w">Zapad</string>
-    <string name="wind_nw">Severozapad</string>
+    <string name="wind_n">sever</string>
+    <string name="wind_ne">severoistok</string>
+    <string name="wind_e">istok</string>
+    <string name="wind_se">jugoistok</string>
+    <string name="wind_s">jug</string>
+    <string name="wind_sw">jugozapad</string>
+    <string name="wind_w">zapad</string>
+    <string name="wind_nw">severozapad</string>
     <string name="download_data_title">Preuzimanje podataka</string>
     <string name="download_data_message">Da li da Biologer preuzima i šalje podatke?</string>
-    <string name="info_biologer_org_url">https://info.biologer.org/sr_latin</string>
-    <string name="textAbout3">"Hvala vam na doprinosu! Naši urednici će proveriti svaki unos koji zabeležite, a podaci će biti korišćeni za nauku i zaštitu prirode. Podaci ostaju i dalje vaši i dele se pod licencom koju izaberete."</string>
-    <string name="textAbout4">"Saznajte više o Biologer projektu, timu i zajednici na: "</string>
-    <string name="always_use_photo_data">"Uvek radi ovo"</string>
-    <string name="photo_location_prompt">"Izabrana fotografija je snimljena na drugoj lokaciji. Da li želite da izvučete koordinate nalaza iz fotografije ili da koristite trenutnu lokaciju sa uređaja?"</string>
-    <string name="photo_date_prompt">"Izabrana fotografija nije snimljena sada. Da li želite da izvučete vreme i datum nalaza iz fotografije ili da koristite trenutno vreme sa uređaja?"</string>
-    <string name="use_photo_location">"Izvuci koordinate"</string>
-    <string name="use_device_location">"Zadrži lokaciju"</string>
-    <string name="use_photo_date">"Izvuci datum"</string>
-    <string name="use_device_date">"Zadrži datum"</string>
 </resources>
