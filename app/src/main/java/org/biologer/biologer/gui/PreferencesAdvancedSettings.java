@@ -146,8 +146,8 @@ public class PreferencesAdvancedSettings extends PreferenceFragmentCompat {
     }
 
     private void getAutoDownload(ListPreference listPreference) {
-        CharSequence[] entries = {getString(R.string.only_wifi), getString(R.string.any_network), getString(R.string.always_ask)};
-        CharSequence[] entryValues = {"wifi", "all", "ask"};
+        CharSequence[] entries = {getString(R.string.only_wifi), getString(R.string.any_network), getString(R.string.always_ask), getString(R.string.manual_only)};
+        CharSequence[] entryValues = {"wifi", "all", "ask", "none"};
         listPreference.setEntries(entries);
         listPreference.setDefaultValue("0");
         listPreference.setEntryValues(entryValues);

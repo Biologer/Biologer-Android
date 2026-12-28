@@ -116,10 +116,11 @@
     <string name="URL_address">"URL: "</string>
     <string name="notifications_disabled">Важно известување: известувањата не се овозможени! Ова значи дека Биологер нема да може да ја преземе листата на видови ниту да ги прикачи вашите записи онлајн. Овозможувањето известувања во Android OS е потребно за повеќето основни функции на апликацијата и таа нема да работи правилно без овие поставки.</string>
     <string name="auto_download">Автоматско преземање и прикачување</string>
-    <string name="auto_download_desc">Овозможува автоматско преземање и прикачување податоци без интервенција на корисникот. Податоците ќе се пренесуваат само преку WiFi мрежа по основно.</string>
+    <string name="auto_download_desc">Овозможува автоматско преземање и прикачување податоци без интервенција на корисникот. Податоците ќе се пренесуваат само преку WiFi мрежа по основно. Изберете „Само рачно“ за Biologer целосно да остане без мрежа до допрете на копчињата за прикачување или освежување.</string>
     <string name="only_wifi">Само на WiFi мрежи</string>
     <string name="any_network">На која било мрежа</string>
     <string name="always_ask">Секогаш прашај го корисникот</string>
+    <string name="manual_only">Само рачно, никогаш автоматски</string>
     <string name="found_on">Пронајдено на</string>
     <string name="preferences_data_entry">Внес на податоци</string>
     <string name="allow_english_names">Секогаш прикажувај англиски имиња</string>
@@ -531,6 +532,11 @@
     <plurals name="upload_failed_items">
         <item quantity="one">Прикачувањето не успеа за %d ставка.</item>
         <item quantity="other">Прикачувањето не успеа за %d ставки.</item>
+    </plurals>
+    <string name="upload_now_title">Да се прикачат записите сега?</string>
+    <plurals name="records_waiting_to_upload">
+        <item quantity="one">%d запис чека за прикачување. Да се прикачи сега?</item>
+        <item quantity="other">%d записи чекаат за прикачување. Да се прикачат сега?</item>
     </plurals>
     <string name="all_data_uploaded_successfully">Сите податоци се успешно прикачени!</string>
     <string name="upload_status">Статус на прикачување</string>

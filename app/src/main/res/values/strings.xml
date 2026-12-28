@@ -107,10 +107,11 @@
     <string name="URL_address">"URL: "</string>
     <string name="notifications_disabled">Important notice: notifications are not enabled! This means that Biologer will not be able to receive species list or upload your records online. Enabling notifications in Android OS is required for most of application core functions and it will not work properly without this settings enabled.</string>
     <string name="auto_download">Auto download and upload</string>
-    <string name="auto_download_desc">Allows data to be automatically downloaded and uploaded without user intervention. By default the data will be transferred only on WiFi.</string>
+    <string name="auto_download_desc">Allows data to be automatically downloaded and uploaded without user intervention. By default the data will be transferred only on WiFi. Select Manual only to keep Biologer fully offline until you press the upload or refresh button.</string>
     <string name="only_wifi">Only on WiFi networks</string>
     <string name="any_network">On any network</string>
     <string name="always_ask">Always ask user</string>
+    <string name="manual_only">Manual only, never automatically</string>
     <string name="found_on">Found on</string>
     <string name="preferences_data_entry">Data entry</string>
     <string name="allow_english_names">Always list english names</string>
@@ -524,6 +525,12 @@
         <item quantity="one">Upload failed for %d item.</item>
         <item quantity="few">Upload failed for %d items.</item>
         <item quantity="other">Upload failed for %d items.</item>
+    </plurals>
+    <string name="upload_now_title">Upload records now?</string>
+    <plurals name="records_waiting_to_upload">
+        <item quantity="one">%d record is waiting to be uploaded. Upload it now?</item>
+        <item quantity="few">%d records are waiting to be uploaded. Upload them now?</item>
+        <item quantity="other">%d records are waiting to be uploaded. Upload them now?</item>
     </plurals>
     <string name="all_data_uploaded_successfully">All data uploaded successfully!</string>
     <string name="upload_status">Upload status</string>

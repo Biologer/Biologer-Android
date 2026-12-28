@@ -857,9 +857,54 @@ public class FragmentLanding extends BaseObservationListFragment {
                             }
 
                             updateUploadIconVisibility();
+                            maybeAutoUploadAfterSave();
 
                         }
                     });
+
+    /**
+     * Immediately syncs records that were just saved, honoring the network
+     * policy from the advanced setup (auto download and upload):
+     * <ul>
+     *     <li>"none" (manual only): never upload automatically,</li>
+     *     <li>"ask": ask the user before using the network,</li>
+     *     <li>"wifi": enqueue the upload with an unmetered-network constraint,
+     *     so WorkManager runs it as soon as Wi-Fi is available (even after a
+     *     restart),</li>
+     *     <li>"all": enqueue the upload right away.</li>
+     * </ul>
+     */
+    private void maybeAutoUploadAfterSave() {
+        if (getContext() == null || !isAdded() || isUploadInProgress()) return;
+        if (ObjectBoxHelper.getUnsyncedUploadCount() <= 0) return;
+
+        String policy = NetworkServicesHelper.getNetworkPolicy(getContext());
+        Log.d(TAG, "Record saved. Auto upload policy: " + policy);
+
+        if ("none".equals(policy)) {
+            Log.d(TAG, "Manual only policy. The record will wait for an explicit upload.");
+            return;
+        }
+
+        if ("ask".equals(policy)) {
+            // Ask before spending mobile data (and even on Wi-Fi, per policy).
+            int count = (int) ObjectBoxHelper.getUnsyncedUploadCount();
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.upload_now_title)
+                    .setMessage(getResources().getQuantityString(R.plurals.records_waiting_to_upload, count, count))
+                    .setPositiveButton(R.string.yes, (dialog, which) ->
+                            ((ActivityLanding) requireActivity()).uploadRecords())
+                    .setNegativeButton(R.string.no, (dialog, which) -> dialog.dismiss())
+                    .show();
+            return;
+        }
+
+        if ("wifi".equals(policy)) {
+            NetworkServicesHelper.enqueueMasterUpload(requireContext(), NetworkType.UNMETERED);
+        } else {
+            ((ActivityLanding) requireActivity()).uploadRecords();
+        }
+    }
 
     private void addTimedCountItem(int timedCountId) {
         TimedCountDb timedCount = ObjectBoxHelper.getTimeCountById(timedCountId);
@@ -1017,6 +1062,7 @@ public class FragmentLanding extends BaseObservationListFragment {
     protected void addObservationItem(long entryId) {
         super.addObservationItem(entryId);
         updateUploadIconVisibility();
+        maybeAutoUploadAfterSave();
     }
 
 }

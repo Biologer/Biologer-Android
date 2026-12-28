@@ -31,11 +31,7 @@ import androidx.core.view.GravityCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentTransaction;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
-import androidx.work.Constraints;
-import androidx.work.ExistingWorkPolicy;
 import androidx.work.NetworkType;
-import androidx.work.OneTimeWorkRequest;
-import androidx.work.WorkManager;
 
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.navigation.NavigationView;
@@ -62,7 +58,6 @@ import org.biologer.biologer.helpers.CsvTaxaLoader;
 import org.biologer.biologer.helpers.ObjectBoxHelper;
 import org.biologer.biologer.sql.UserDb;
 import org.biologer.biologer.workers.DeleteRecordWorker;
-import org.biologer.biologer.workers.UploadWorker;
 
 import java.util.List;
 import java.util.Objects;
@@ -682,27 +677,8 @@ public class ActivityLanding extends AppCompatActivity implements NavigationView
         // app was killed). Idempotent thanks to unique work names.
         DeleteRecordWorker.enqueueForPendingDeletes(this);
 
-        // Upload-only count, while the pending deletions are handled by
-        // DeleteRecordWorker
-        if (ObjectBoxHelper.getUnsyncedUploadCount() > 0) {
-            Log.d(TAG, "Uploading entries to the online database.");
-            OneTimeWorkRequest request =
-                    new OneTimeWorkRequest.Builder(UploadWorker.class)
-                            .addTag("MASTER_UPLOAD_WORK")
-                            .setConstraints(
-                                    new Constraints.Builder()
-                                            .setRequiredNetworkType(NetworkType.CONNECTED)
-                                            .build()
-                            )
-                            .build();
-            WorkManager.getInstance(this).enqueueUniqueWork(
-                    "MASTER_UPLOAD",
-                    ExistingWorkPolicy.KEEP,
-                    request
-            );
-        } else {
-            Log.d(TAG, "No entries to upload to the online database.");
-        }
+        // Manual upload always works regardless of the auto download/upload policy
+        NetworkServicesHelper.enqueueMasterUpload(this, NetworkType.CONNECTED);
     }
 
     protected void buildAlertUpdateTaxa(String message, String yes_string, String no_string, int should_skip_next) {
