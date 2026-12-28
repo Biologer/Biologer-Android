@@ -333,6 +333,16 @@ public class TimeCountsDownloadWorker extends Worker {
 
                             if (existingEntry != null) {
 
+                                // Case 0. Sync the timed count observations updated on the server.
+                                if (existingEntry.isModified() || !existingEntry.isUploaded()) {
+                                    Log.i(TAG, "Observation " + observation.getId()
+                                            + " has unsynced local changes, keeping the local version (fields not overwritten).");
+                                } else {
+                                    EntryDb.syncEntryFieldsFromData(existingEntry, observation);
+                                    Log.d(TAG, "Updating existing observation " + observation.getId()
+                                            + " within timed count " + data.getId());
+                                }
+
                                 List<FieldObservationDataPhotos> serverPhotos = observation.getPhotos();
                                 List<PhotoDb> objectBoxPhotos = existingEntry.photos;
                                 if (serverPhotos == null) {
