@@ -6,7 +6,7 @@ import android.net.NetworkCapabilities;
 import android.os.Build;
 import android.util.Log;
 
-import androidx.preference.PreferenceManager;
+import org.biologer.biologer.helpers.NetworkServicesHelper;
 
 public class InternetConnection {
 
@@ -129,9 +129,7 @@ public class InternetConnection {
 
     public static boolean downloadEnabled(Context context) {
         String network_type = networkType(context);
-        String how_to_use_network = PreferenceManager
-                .getDefaultSharedPreferences(context)
-                .getString("auto_download", "wifi");
+        String how_to_use_network = NetworkServicesHelper.getNetworkPolicy(context);
 
         if (network_type != null) {
             if (InternetConnection.isConnected(context)) {
@@ -139,7 +137,7 @@ public class InternetConnection {
                         (how_to_use_network.equals("wifi") && network_type.equals("wifi"))) {
                     return true;
                 } else {
-                    Log.d(TAG, "User preferences set to ask before download.");
+                    Log.d(TAG, "Network policy does not allow downloading on the current network.");
                     return false;
                 }
             } else {

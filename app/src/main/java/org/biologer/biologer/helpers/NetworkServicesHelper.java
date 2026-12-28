@@ -18,13 +18,21 @@ public class NetworkServicesHelper {
     private static final String TAG = "Biologer.NetHelper";
 
     // Policy values stored under the "auto_download" preference key:
+    //   "all"  - sync automatically on any network (default),
     //   "wifi" - sync automatically, but only on Wi-Fi networks,
-    //   "all"  - sync automatically on any network,
-    //   "ask"  - ask the user before each automatic sync,
     //   "none" - manual only; never sync without an explicit user action.
     public static String getNetworkPolicy(Context context) {
-        return PreferenceManager.getDefaultSharedPreferences(context)
-                .getString("auto_download", "wifi");
+        String policy = PreferenceManager.getDefaultSharedPreferences(context)
+                .getString("auto_download", "all");
+        if ("ask".equals(policy)) {
+            // The "ask" policy has been removed; migrate the stored value to
+            // manual only so the user is never silently re-asked.
+            Log.d(TAG, "Migrating removed 'ask' network policy to manual only.");
+            PreferenceManager.getDefaultSharedPreferences(context)
+                    .edit().putString("auto_download", "none").apply();
+            return "none";
+        }
+        return policy;
     }
 
     public static boolean shouldDownload(Context context) {
@@ -46,7 +54,7 @@ public class NetworkServicesHelper {
         if ("all".equals(how_to_use_network) || ("wifi".equals(how_to_use_network) && "wifi".equals(network_type))) {
             return true;
         } else {
-            Log.d(TAG, "Should ask user whether to download new taxonomic database (if there is one).");
+            Log.d(TAG, "Network policy does not allow sync on the current network.");
             return false;
         }
     }

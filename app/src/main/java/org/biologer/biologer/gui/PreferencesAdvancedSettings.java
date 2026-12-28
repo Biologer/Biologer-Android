@@ -107,6 +107,11 @@ public class PreferencesAdvancedSettings extends PreferenceFragmentCompat {
 
         ListPreference autoDownload = findPreference("auto_download");
         if (autoDownload != null) {
+            // The "ask" policy has been removed; migrate any stored value to
+            // manual only so the list shows a valid selection.
+            if ("ask".equals(autoDownload.getValue())) {
+                autoDownload.setValue("none");
+            }
             getAutoDownload(autoDownload);
         }
 
@@ -146,10 +151,10 @@ public class PreferencesAdvancedSettings extends PreferenceFragmentCompat {
     }
 
     private void getAutoDownload(ListPreference listPreference) {
-        CharSequence[] entries = {getString(R.string.only_wifi), getString(R.string.any_network), getString(R.string.always_ask), getString(R.string.manual_only)};
-        CharSequence[] entryValues = {"wifi", "all", "ask", "none"};
+        CharSequence[] entries = {getString(R.string.any_network), getString(R.string.only_wifi), getString(R.string.manual_only)};
+        CharSequence[] entryValues = {"all", "wifi", "none"};
         listPreference.setEntries(entries);
-        listPreference.setDefaultValue("0");
+        listPreference.setDefaultValue("all");
         listPreference.setEntryValues(entryValues);
     }
 

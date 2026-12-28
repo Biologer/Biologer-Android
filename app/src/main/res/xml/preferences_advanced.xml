@@ -33,7 +33,7 @@
             android:title="@string/auto_download"
             android:summary="@string/auto_download_desc"
             app:iconSpaceReserved="false"
-            android:defaultValue="wifi"/>
+            android:defaultValue="all"/>
 
         <CheckBoxPreference
             android:key="show_uploaded"

@@ -303,8 +303,6 @@ public class ActivityLanding extends AppCompatActivity implements NavigationView
     private void runServices(String database_url) {
         Log.d(TAG, "Running online services");
 
-        updateTaxaDatabase(database_url);
-
         checkTokenThen(() -> {
             if (!SettingsManager.isMailConfirmed()) {
                 Log.d(TAG, "Email not confirmed, verifying.");
@@ -322,19 +320,19 @@ public class ActivityLanding extends AppCompatActivity implements NavigationView
             return;
         }
 
-        updateLicenses();
-        UpdateObservationTypes.updateObservationTypes(databaseUrl);
-
-        if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) {
-            checkNotificationPermission();
-            return;
-        }
-
-        Log.d(TAG, "Notifications are enabled.");
         if (NetworkServicesHelper.shouldDownload(this)) {
+            updateLicenses();
+            UpdateObservationTypes.updateObservationTypes(databaseUrl);
+            updateTaxaDatabase(databaseUrl);
             uploadRecords();
             updateAnnouncements();
             updateNotifications();
+        } else {
+            Log.d(TAG, "Network policy does not allow automatic sync. Skipping all downloads and uploads.");
+        }
+
+        if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+            checkNotificationPermission();
         }
     }
 
