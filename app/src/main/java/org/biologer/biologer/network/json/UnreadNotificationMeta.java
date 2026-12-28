@@ -28,6 +28,9 @@ public class UnreadNotificationMeta {
     @JsonProperty("last_page")
     private int last_page;
 
+    @JsonProperty("per_page")
+    private int perPage;
+
     @JsonIgnore
     private Map<String, Object> additionalProperties = new HashMap<>();
 
@@ -37,5 +40,9 @@ public class UnreadNotificationMeta {
 
     public int getLastPage() {
         return last_page;
+    }
+
+    public int getPerPage() {
+        return perPage;
     }
 }

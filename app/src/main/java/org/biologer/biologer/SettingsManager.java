@@ -17,7 +17,9 @@ public class SettingsManager {
         TAXA_LAST_PAGE_FETCHED, TAXA_UPDATED_AT, SKIP_TAXA_UPDATE_FOR_THIS_TIMESTAMP, LAST_INTERNET_CHECK,
         OBSERVATION_TYPES_UPDATED_AT, OBSERVATIONS_UPDATED_AT, TIME_COUNTS_UPDATED_AT,
         FIRST_RUN, PREVIOUS_LOCATION_LONG, PREVIOUS_LOCATION_LAT,
-        DISPLAY_LOCATION_NAME_INFO, FCM_TOKEN, NOTIFICATION_UPDATED_AT, SHOW_UPDATE_INFO_5_2
+        DISPLAY_LOCATION_NAME_INFO, FCM_TOKEN, NOTIFICATION_UPDATED_AT,
+        NOTIFICATION_SYNC_RESUME_PAGE, NOTIFICATION_SYNC_BASE_TIMESTAMP, NOTIFICATION_SYNC_PENDING_MAX_UPDATED_AT,
+        SHOW_UPDATE_INFO_5_2
     }
 
     public static void init(Context context) {
@@ -157,6 +159,39 @@ public class SettingsManager {
         return getPrefs().getString(KEY.NOTIFICATION_UPDATED_AT.toString(),"0");
     }
 
+    public static void setNotificationSyncResumeState(long baseTimestamp, int nextPage, Long pendingMaxUpdatedAt) {
+        SharedPreferences.Editor editor = getPrefs().edit();
+        editor.putLong(KEY.NOTIFICATION_SYNC_BASE_TIMESTAMP.toString(), baseTimestamp);
+        editor.putInt(KEY.NOTIFICATION_SYNC_RESUME_PAGE.toString(), nextPage);
+        if (pendingMaxUpdatedAt != null) {
+            editor.putLong(KEY.NOTIFICATION_SYNC_PENDING_MAX_UPDATED_AT.toString(), pendingMaxUpdatedAt);
+        } else {
+            editor.remove(KEY.NOTIFICATION_SYNC_PENDING_MAX_UPDATED_AT.toString());
+        }
+        editor.apply();
+    }
+
+    public static long getNotificationSyncBaseTimestamp() {
+        return getPrefs().getLong(KEY.NOTIFICATION_SYNC_BASE_TIMESTAMP.toString(), -1L);
+    }
+
+    public static int getNotificationSyncResumePage() {
+        return getPrefs().getInt(KEY.NOTIFICATION_SYNC_RESUME_PAGE.toString(), 1);
+    }
+
+    public static Long getNotificationSyncPendingMaxUpdatedAt() {
+        String key = KEY.NOTIFICATION_SYNC_PENDING_MAX_UPDATED_AT.toString();
+        return getPrefs().contains(key) ? getPrefs().getLong(key, 0L) : null;
+    }
+
+    public static void clearNotificationSyncResumeState() {
+        SharedPreferences.Editor editor = getPrefs().edit();
+        editor.remove(KEY.NOTIFICATION_SYNC_BASE_TIMESTAMP.toString());
+        editor.remove(KEY.NOTIFICATION_SYNC_RESUME_PAGE.toString());
+        editor.remove(KEY.NOTIFICATION_SYNC_PENDING_MAX_UPDATED_AT.toString());
+        editor.apply();
+    }
+
     public static void setObservationTypesUpdated(String observation_types_updated) {
         SharedPreferences.Editor editor = getPrefs().edit();
         editor.putString(KEY.OBSERVATION_TYPES_UPDATED_AT.toString(), observation_types_updated);
@@ -291,6 +326,9 @@ public class SettingsManager {
         editor.remove(KEY.TAXA_LAST_PAGE_FETCHED.toString());
         editor.remove(KEY.SKIP_TAXA_UPDATE_FOR_THIS_TIMESTAMP.toString());
         editor.remove(KEY.NOTIFICATION_UPDATED_AT.toString());
+        editor.remove(KEY.NOTIFICATION_SYNC_BASE_TIMESTAMP.toString());
+        editor.remove(KEY.NOTIFICATION_SYNC_RESUME_PAGE.toString());
+        editor.remove(KEY.NOTIFICATION_SYNC_PENDING_MAX_UPDATED_AT.toString());
 
         editor.putLong(KEY.OBSERVATIONS_UPDATED_AT.toString(), 0L);
         editor.putLong(KEY.TIME_COUNTS_UPDATED_AT.toString(), 0L);

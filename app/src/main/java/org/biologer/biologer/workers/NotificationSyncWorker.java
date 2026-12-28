@@ -6,6 +6,7 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
+import androidx.work.BackoffPolicy;
 import androidx.work.Constraints;
 import androidx.work.Data;
 import androidx.work.ExistingPeriodicWorkPolicy;
@@ -21,6 +22,7 @@ import org.biologer.biologer.App;
 import org.biologer.biologer.SettingsManager;
 import org.biologer.biologer.network.RetrofitClient;
 import org.biologer.biologer.network.json.UnreadNotification;
+import org.biologer.biologer.network.json.UnreadNotificationMeta;
 import org.biologer.biologer.network.json.UnreadNotificationsResponse;
 import org.biologer.biologer.sql.UnreadNotificationsDb;
 import org.biologer.biologer.sql.UnreadNotificationsDb_;
@@ -43,11 +45,19 @@ public class NotificationSyncWorker extends Worker {
     public static final String PERIODIC_SYNC_NAME = "notification_sync_periodic";
     public static final String ACTION_NOTIFICATIONS_UPDATED = "org.biologer.biologer.NOTIFICATIONS_UPDATED";
     private static final String TAG = "Biologer.NotyUpdate";
+    private static final int DEFAULT_PER_PAGE = 100;
+    private static final long PAGE_DELAY_MS = 200L;
+    private static final long DEFAULT_RETRY_AFTER_MS = 60_000L;
+    private static final long MIN_RETRY_AFTER_MS = 5_000L;
+    private static final long MAX_RETRY_AFTER_MS = 120_000L;
+    private static final long SERVER_LOOP_DELAY_MS = 5_000L;
+    private static final int MAX_IN_WORKER_RETRIES = 3;
+    private static final long RETRY_BACKOFF_SECONDS = 60L;
+
     private int page = 1;
-    private final int perPage = 10;
 
     /**
-     * Get the timestamp of last notification from the server response field 
+     * Get the timestamp of last notification from the server response field
      * "max_updated_at". Persisted only when the sync completes.
      */
     private Long serverMaxUpdatedAt;
@@ -58,17 +68,14 @@ public class NotificationSyncWorker extends Worker {
 
     /**
      * Runs on WorkManager's background executor, so blocking network calls are fine
-     * here. Pagination is an explicit loop rather than chained async callbacks:
-     * the whole sync either completes, fails or retries within a single doWork()
-     * invocation, and WorkManager can safely restart it after a process death —
-     * there is no orphaned future to lose.
+     * here. Pagination is an explicit loop with persisted resume state: if the
+     * server rate-limits (HTTP 429) or the worker is retried/stopped mid-sync, the
+     * next attempt resumes at the last unfinished page instead of restarting from
+     * page 1.
      */
     @NonNull
     @Override
     public Result doWork() {
-        page = 1;
-        serverMaxUpdatedAt = null;
-
         long storedTimestamp = Long.parseLong(SettingsManager.getNotificationsUpdatedAt());
         long triggerTimestamp = getInputData().getLong(KEY_UPDATED_AFTER, 0L);
         // A trigger of 0 means "reconcile" (app start, periodic sync, opening the
@@ -86,34 +93,74 @@ public class NotificationSyncWorker extends Worker {
             return Result.failure();
         }
 
+        // Restore resume state only if it belongs to the same watermark window.
+        long resumeBaseTimestamp = SettingsManager.getNotificationSyncBaseTimestamp();
+        int resumePage = SettingsManager.getNotificationSyncResumePage();
+        if (resumeBaseTimestamp == storedTimestamp && resumePage > 1) {
+            page = resumePage;
+            serverMaxUpdatedAt = SettingsManager.getNotificationSyncPendingMaxUpdatedAt();
+            Log.i(TAG, "Resuming notification sync from page " + page
+                    + " for watermark " + storedTimestamp + ".");
+        } else {
+            page = 1;
+            serverMaxUpdatedAt = null;
+            SettingsManager.clearNotificationSyncResumeState();
+        }
+
+        int consecutiveTransientRetries = 0;
         while (true) {
             if (isStopped()) {
-                Log.w(TAG, "Worker stopped while downloading pages. Aborting.");
-                return Result.failure();
+                Log.w(TAG, "Worker stopped while downloading page " + page + ". Preserving resume state.");
+                SettingsManager.setNotificationSyncResumeState(storedTimestamp, page, serverMaxUpdatedAt);
+                return Result.retry();
             }
 
             try {
                 Response<UnreadNotificationsResponse> response = RetrofitClient
                         .getService(databaseName)
-                        .getUnreadNotifications(page, perPage, storedTimestamp)
+                        .getUnreadNotifications(page, DEFAULT_PER_PAGE, storedTimestamp)
                         .execute();
 
                 if (response.isSuccessful() && response.body() != null) {
+                    consecutiveTransientRetries = 0;
                     if (saveNotificationsAndGetNext(response.body())) {
                         // Last page reached — the sync is complete
                         Log.i(TAG, "All notifications successfully updated from server.");
                         persistServerWatermark();
+                        SettingsManager.clearNotificationSyncResumeState();
                         sendUpdateBroadcast();
                         return Result.success();
                     }
                     page++;
+                    SettingsManager.setNotificationSyncResumeState(storedTimestamp, page, serverMaxUpdatedAt);
                     Log.d(TAG, "Downloading notifications from page " + page);
-                } else if (response.code() == 429) {
-                    Log.w(TAG, "Rate limit hit, triggering WorkManager retry.");
-                    return Result.retry();
-                } else if (response.code() == 508) {
-                    Log.w(TAG, "Server detected a loop, triggering WorkManager retry.");
-                    return Result.retry();
+                    if (interruptedWhileSleeping(PAGE_DELAY_MS)) {
+                        Log.w(TAG, "Worker stopped while pacing before page " + page + ". Preserving resume state.");
+                        return Result.retry();
+                    }
+                } else if (response.code() == 429 || response.code() == 508) {
+                    SettingsManager.setNotificationSyncResumeState(storedTimestamp, page, serverMaxUpdatedAt);
+                    long delayMs = response.code() == 429
+                            ? parseRetryAfterMs(response)
+                            : SERVER_LOOP_DELAY_MS;
+                    String reason = response.code() == 429
+                            ? "Rate limit hit (HTTP 429)"
+                            : "Server detected a loop (HTTP 508)";
+
+                    if (consecutiveTransientRetries < MAX_IN_WORKER_RETRIES) {
+                        consecutiveTransientRetries++;
+                        Log.w(TAG, reason + " on page " + page + ", waiting " + (delayMs / 1000)
+                                + "s before in-worker retry " + consecutiveTransientRetries
+                                + "/" + MAX_IN_WORKER_RETRIES + ".");
+                        if (interruptedWhileSleeping(delayMs)) {
+                            Log.w(TAG, "Worker stopped while waiting to retry page " + page + ".");
+                            return Result.retry();
+                        }
+                    } else {
+                        Log.w(TAG, reason + " on page " + page
+                                + ", triggering WorkManager retry to resume from this page.");
+                        return Result.retry();
+                    }
                 } else {
                     Log.e(TAG, "Unexpected response code: " + response.code());
                     return Result.failure();
@@ -138,6 +185,7 @@ public class NotificationSyncWorker extends Worker {
         OneTimeWorkRequest syncRequest = new OneTimeWorkRequest.Builder(NotificationSyncWorker.class)
                 .setInputData(inputData)
                 .setConstraints(constraints)
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, RETRY_BACKOFF_SECONDS, TimeUnit.SECONDS)
                 .addTag(SYNC_TAG)
                 .build();
 
@@ -165,6 +213,7 @@ public class NotificationSyncWorker extends Worker {
                 NotificationSyncWorker.class,
                 12, TimeUnit.HOURS)
                 .setConstraints(constraints)
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, RETRY_BACKOFF_SECONDS, TimeUnit.SECONDS)
                 .addTag(SYNC_TAG)
                 .build();
 
@@ -197,12 +246,58 @@ public class NotificationSyncWorker extends Worker {
                     + App.get().getBoxStore().boxFor(UnreadNotificationsDb.class).count() + " notifications.");
         }
 
-        // Determine whether there are more pages to download
-        int totalEntries = response.getMeta().getTotal();
-        int lastPage = (int) Math.ceil((double) totalEntries / perPage);
+        // Determine whether there are more pages to download using the server's
+        // pagination metadata (it may clamp per_page below DEFAULT_PER_PAGE).
+        UnreadNotificationMeta meta = response.getMeta();
+        int lastPage = 0;
+        if (meta != null) {
+            if (meta.getLastPage() > 0) {
+                lastPage = meta.getLastPage();
+            } else {
+                int effectivePerPage = meta.getPerPage() > 0 ? meta.getPerPage() : DEFAULT_PER_PAGE;
+                lastPage = (int) Math.ceil((double) meta.getTotal() / effectivePerPage);
+            }
+        }
 
         boolean noMoreData = (response.getData() == null || response.getData().isEmpty());
-        return noMoreData || (page >= lastPage && lastPage > 0);
+        return noMoreData || (lastPage > 0 && page >= lastPage);
+    }
+
+    private long parseRetryAfterMs(Response<?> response) {
+        String retryAfter = response.headers().get("retry-after");
+        if (retryAfter != null) {
+            try {
+                long headerMs = Long.parseLong(retryAfter.trim()) * 1000L;
+                return Math.max(MIN_RETRY_AFTER_MS, Math.min(headerMs, MAX_RETRY_AFTER_MS));
+            } catch (NumberFormatException ignored) {
+                // Fall back to default window below.
+            }
+        }
+        return DEFAULT_RETRY_AFTER_MS;
+    }
+
+    /**
+     * Sleeps for up to {@code durationMs}, waking periodically so WorkManager
+     * cancellation stops the worker promptly.
+     *
+     * @return true if stopped or interrupted before the delay elapsed, false otherwise.
+     */
+    private boolean interruptedWhileSleeping(long durationMs) {
+        long remainingMs = durationMs;
+        while (remainingMs > 0) {
+            if (isStopped()) {
+                return true;
+            }
+            long chunkMs = Math.min(remainingMs, 1_000L);
+            try {
+                Thread.sleep(chunkMs);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return true;
+            }
+            remainingMs -= chunkMs;
+        }
+        return isStopped();
     }
 
     private void persistServerWatermark() {
