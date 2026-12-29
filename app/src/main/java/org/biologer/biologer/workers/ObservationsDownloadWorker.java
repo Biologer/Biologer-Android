@@ -84,7 +84,10 @@ public class ObservationsDownloadWorker extends Worker {
                             "id",
                             "desc",
                             serverAfterId,
-                            serverBeforeId
+                            serverBeforeId,
+                            // Ask for the records deleted on the server, so the
+                            // deletions propagate to the local database.
+                            true
                     ).execute();
 
             if (response.isSuccessful() && response.body() != null) {

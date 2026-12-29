@@ -97,7 +97,8 @@ public interface RetrofitService {
             @Query("order_by") String orderBy,
             @Query("direction") String direction,
             @Query("after_id") Long afterId,
-            @Query("before_id") Long beforeId
+            @Query("before_id") Long beforeId,
+            @Query("trashed") boolean trashed
     );
 
     @Headers({"Accept: application/json"})
@@ -109,7 +110,8 @@ public interface RetrofitService {
             @Query("order_by") String orderBy,
             @Query("direction") String direction,
             @Query("after_id") Long afterId,
-            @Query("before_id") Long beforeId
+            @Query("before_id") Long beforeId,
+            @Query("trashed") boolean trashed
     );
 
     @Headers({"Accept: application/json",
