@@ -166,8 +166,11 @@ public class NotificationSyncWorker extends Worker {
                     return Result.failure();
                 }
             } catch (IOException e) {
-                Log.e(TAG, "Application could not get data from a server: " + e.getLocalizedMessage());
-                return Result.failure();
+                // Transient network failure (timeout, dropped connection) - retry
+                Log.e(TAG, "Application could not get data from a server: " + e.getLocalizedMessage()
+                        + ". Scheduling a retry from page " + page + ".");
+                SettingsManager.setNotificationSyncResumeState(storedTimestamp, page, serverMaxUpdatedAt);
+                return Result.retry();
             }
         }
     }
