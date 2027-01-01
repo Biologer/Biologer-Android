@@ -53,6 +53,7 @@ public class ObservationViewModel extends ViewModel {
     private Uri currentImage = null;
     private Boolean taxonFromTheList = false;
     private Boolean locationFromTheMap = false;
+    private Boolean locationFromPhoto = false;
     private Boolean callTagSelected = false;
     private Integer callTagIndex = null;
     private final Set<Integer> observationTypeIds = new HashSet<>();
@@ -457,6 +458,14 @@ public class ObservationViewModel extends ViewModel {
 
     public void setLocationFromTheMap(Boolean locationFromTheMap) {
         this.locationFromTheMap = locationFromTheMap;
+    }
+
+    public boolean isLocationFromPhoto() {
+        return Boolean.TRUE.equals(locationFromPhoto);
+    }
+
+    public void setLocationFromPhoto(Boolean locationFromPhoto) {
+        this.locationFromPhoto = locationFromPhoto;
     }
 
     public Boolean isCallTagSelected() {

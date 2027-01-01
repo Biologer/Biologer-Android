@@ -101,12 +101,6 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
     private static final long PHOTO_DATE_THRESHOLD_MILLIS = 10 * 60 * 1000L;
     private static final String PREF_ALWAYS_USE_PHOTO_LOCATION = "always_use_photo_location";
     private static final String PREF_ALWAYS_USE_PHOTO_DATE = "always_use_photo_date";
-    /**
-     * True once the user has chosen the location stored in a picked photo,
-     * meaning the device GPS must stop delivering fixes that would overwrite
-     * it. Cleared as soon as the user asks for the device location again.
-     */
-    private boolean locationFromPhoto = false;
     private LocationManager locationManager;
     private LocationListenerCompat locationListener;
     private TaxonSearchHelper taxonSearchHelper;
@@ -125,7 +119,11 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
         if (isNewEntry()) {
             Log.i(TAG, "Starting new entry.");
             addNewViewModel();
-            getLocation(100, 2); // Start obtaining location
+            if (!viewModel.isLocationFromPhoto()) {
+                // Start obtaining location, unless the entry already uses the
+                // location stored in a photo - a GPS fix would overwrite it.
+                getLocation(100, 2);
+            }
             addObservedTag(); // Add Observed Type by default
         } else {
             Log.d(TAG, "Opening existing entry.");
@@ -336,7 +334,7 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
         locationListener = new LocationListenerCompat() {
             @Override
             public void onLocationChanged(@NonNull Location location) {
-                if (locationFromPhoto) {
+                if (viewModel.isLocationFromPhoto()) {
                     // The user chose the coordinates stored in a photo; a GPS fix
                     // must not overwrite them (issue #3).
                     Log.d(TAG, "GPS fix ignored: the entry uses the photo location.");
@@ -552,6 +550,15 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
 
     private void addNewViewModel() {
         viewModel = new ViewModelProvider(this).get(ObservationViewModel.class);
+        if (viewModel.getCoordinates().getValue() != null) {
+            // The activity is being recreated (e.g. after a rotation): the
+            // ViewModel survives configuration changes and already holds the
+            // data entered so far - including a location taken from a photo.
+            // Re-initialising here would reset the coordinates to (0, 0) and
+            // lose that data, so keep what is there.
+            Log.d(TAG, "View model already initialised; keeping existing data.");
+            return;
+        }
         viewModel.setCoordinates(new LatLng(0, 0));
         Calendar calendar = Calendar.getInstance();
         viewModel.setCalendar(calendar);
@@ -1585,7 +1592,7 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
      * unknown when the photo does not store them.
      */
     private void applyPhotoLocation(PhotoUtils.PhotoLocation photoLocation) {
-        locationFromPhoto = true;
+        viewModel.setLocationFromPhoto(true);
         stopDeviceLocationUpdates();
         viewModel.setCoordinates(new LatLng(photoLocation.latitude, photoLocation.longitude));
         viewModel.setAccuracy(photoLocation.accuracy);
@@ -1650,7 +1657,7 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
                 public void onActivityResult(ActivityResult result) {
                     // The map coordinates are authoritative too - keep the GPS from
                     // overwriting them.
-                    locationFromPhoto = false;
+                    viewModel.setLocationFromPhoto(false);
                     stopDeviceLocationUpdates();
                     if (result.getData() != null) {
                         viewModel.setCoordinates(getLatLongFromMap(result));
@@ -1688,7 +1695,7 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
      * photo, so that a later fix updates the entry again.
      */
     private void resumeDeviceLocationUpdates() {
-        if (!locationFromPhoto) {
+        if (!viewModel.isLocationFromPhoto()) {
             return;
         }
         Log.d(TAG, "Device location resumed after the user kept it.");
@@ -1699,7 +1706,7 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
     private void getLocation(int time, int distance) {
         // An explicit request for the device location always wins over a
         // location previously taken from a photo.
-        locationFromPhoto = false;
+        viewModel.setLocationFromPhoto(false);
         if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED &&
                 ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
             locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, time, distance, locationListener);
