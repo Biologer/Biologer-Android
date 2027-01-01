@@ -178,7 +178,7 @@ public class EntryDb {
     public void setLongitude(double longitude) {
         this.longitude = longitude;
     }
-    public double getAccuracy() {
+    public Double getAccuracy() {
         return this.accuracy;
     }
     public void setAccuracy(Double accuracy) {

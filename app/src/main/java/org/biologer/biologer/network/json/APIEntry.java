@@ -285,7 +285,10 @@ public class APIEntry {
         setDay(Integer.parseInt(entry.getDay()));
         setLatitude(entry.getLattitude());
         setLongitude(entry.getLongitude());
-        setAccuracy(entry.getAccuracy() == 0.0 ? null : (int) entry.getAccuracy());
+        // Accuracy is optional (e.g. photos usually do not record it); the
+        // server stores null when it is unknown or zero.
+        Double accuracy = entry.getAccuracy();
+        setAccuracy(accuracy == null || accuracy == 0.0 ? null : (int) (double) accuracy);
         setLocation(entry.getLocation());
         setElevation(entry.getElevation() <= 0.0 ? 0 : (int) entry.getElevation());
         setNote(entry.getComment());
