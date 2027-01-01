@@ -1,15 +1,19 @@
 package org.biologer.biologer.helpers;
 
+import android.Manifest;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
 import android.net.Uri;
+import android.os.Build;
 import android.os.ParcelFileDescriptor;
 import android.provider.MediaStore;
 import android.util.Log;
 
+import androidx.core.content.ContextCompat;
 import androidx.exifinterface.media.ExifInterface;
 
 import org.biologer.biologer.SettingsManager;
@@ -136,7 +140,38 @@ public class PhotoUtils {
         return timeStamp + "_" + uuid;
     }
 
+    /**
+     * Wraps the given photo-picker URI so that opening it returns the original,
+     * unredacted file (with GPS EXIF) instead of the GPS-stripped copy. Returns
+     * the URI unchanged when the original cannot be requested.
+     * <p>
+     * Reading location metadata from a picker URI requires the
+     * {@link Manifest.permission#ACCESS_MEDIA_LOCATION} runtime permission: on
+     * Android 10+ the provider serves a GPS-redacted copy of the file to apps
+     * without it. On Android 17.1+ the caller may additionally ask the picker
+     * for the metadata via
+     * {@link MediaStore#EXTRA_REQUEST_LOCATION_METADATA_ACCESS}, but the user
+     * still makes the final choice in the picker UI, so the original must be
+     * treated as unavailable until proven otherwise.
+     */
+    public static Uri getUnredactedUri(Context context, Uri uri) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+                || ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_MEDIA_LOCATION)
+                != PackageManager.PERMISSION_GRANTED) {
+            return uri;
+        }
+        try {
+            return MediaStore.setRequireOriginal(uri);
+        } catch (Exception e) {
+            Log.d(TAG, "setRequireOriginal not applicable to " + uri + ": " + e.getMessage());
+            return uri;
+        }
+    }
+
     private static ExifInterface getExifData(Context context, Uri uri) throws IOException {
+        // For resizing we only need pixels and orientation; opening the sanitized
+        // copy is sufficient and avoids any "require original" failure. GPS is
+        // read separately via getUnredactedUri() in the location flow.
         try (InputStream is = context.getContentResolver().openInputStream(uri)) {
             if (is != null) {
                 return new ExifInterface(is);
@@ -182,6 +217,7 @@ public class PhotoUtils {
             ExifInterface.TAG_GPS_ALTITUDE,
             ExifInterface.TAG_GPS_ALTITUDE_REF,
             ExifInterface.TAG_GPS_DATESTAMP,
+            ExifInterface.TAG_GPS_H_POSITIONING_ERROR,
             ExifInterface.TAG_GPS_LATITUDE,
             ExifInterface.TAG_GPS_LATITUDE_REF,
             ExifInterface.TAG_GPS_LONGITUDE,
@@ -207,12 +243,12 @@ public class PhotoUtils {
     // granted. This is the same approach used by other affected apps.
 
     /**
-     * Extracts GPS coordinates from EXIF data.
-     * Returns a two-element array {latitude, longitude}, or null when the
-     * photo has no (readable) GPS tags - e.g. when the system photo picker
-     * has redacted the location.
+     * Extracts the GPS position of a photo from its EXIF data, including the
+     * coordinate precision when the camera recorded it.
+     * Returns null when the photo has no (readable) GPS tags - e.g. when the
+     * system photo picker has redacted the location.
      */
-    public static double[] getGpsCoordinates(ExifInterface exif) {
+    public static PhotoLocation getGpsLocation(ExifInterface exif) {
         if (exif == null) {
             return null;
         }
@@ -233,10 +269,95 @@ public class PhotoUtils {
             if ("W".equalsIgnoreCase(lngRef.trim())) {
                 longitude = -longitude;
             }
-            return new double[]{latitude, longitude};
+            // The system photo picker's sanitized copy sometimes contains
+            // zero-valued GPS tags instead of removing them entirely. Treat
+            // (0.0, 0.0) as "no location" so the MediaStore fallback can
+            // return the unredacted coordinates instead.
+            if (latitude == 0.0 && longitude == 0.0) {
+                Log.d(TAG, "EXIF GPS tags are zeroed out (sanitized copy); "
+                        + "falling back to MediaStore.");
+                return null;
+            }
+            return new PhotoLocation(latitude, longitude, getGpsAccuracy(exif),
+                    getGpsAltitude(exif));
         } catch (Exception e) {
             Log.e(TAG, "Could not parse GPS coordinates from EXIF data: " + e.getMessage());
             return null;
+        }
+    }
+
+    /**
+     * Reads the coordinate precision of a photo from the optional
+     * {@link ExifInterface#TAG_GPS_H_POSITIONING_ERROR} EXIF tag, which stores
+     * the horizontal positioning error in metres - the same unit used by
+     * {@link android.location.Location#getAccuracy()}.
+     * <p>
+     * The tag is not part of the mandatory EXIF GPS set and most cameras do not
+     * write it, so null ("unknown") is the normal result.
+     *
+     * @return the accuracy in metres, or null when the photo does not record it.
+     */
+    public static Double getGpsAccuracy(ExifInterface exif) {
+        if (exif == null) {
+            return null;
+        }
+        // A negative value signals "tag absent or unparsable": a real positioning
+        // error is never negative.
+        double accuracy = exif.getAttributeDouble(
+                ExifInterface.TAG_GPS_H_POSITIONING_ERROR, -1.0);
+        if (accuracy < 0) {
+            return null;
+        }
+        Log.d(TAG, "Coordinate precision from EXIF: " + accuracy + " m.");
+        return accuracy;
+    }
+
+    /**
+     * Reads the altitude of a photo from the optional
+     * {@link ExifInterface#TAG_GPS_ALTITUDE} EXIF tag, in metres above (or, with
+     * {@link ExifInterface#TAG_GPS_ALTITUDE_REF} set to 1, below) sea level.
+     *
+     * @return the altitude in metres, or null when the photo does not record it.
+     */
+    public static Double getGpsAltitude(ExifInterface exif) {
+        if (exif == null || exif.getAttribute(ExifInterface.TAG_GPS_ALTITUDE) == null) {
+            return null;
+        }
+        double altitude;
+        try {
+            altitude = exif.getAttributeDouble(ExifInterface.TAG_GPS_ALTITUDE, 0.0);
+        } catch (Exception e) {
+            Log.d(TAG, "Could not parse EXIF altitude: " + e.getMessage());
+            return null;
+        }
+        // The sign lives in the reference tag: 1 means "below sea level".
+        if (exif.getAttributeInt(ExifInterface.TAG_GPS_ALTITUDE_REF,
+                ExifInterface.ALTITUDE_ABOVE_SEA_LEVEL)
+                == ExifInterface.ALTITUDE_BELOW_SEA_LEVEL) {
+            altitude = -Math.abs(altitude);
+        }
+        Log.d(TAG, "Altitude from EXIF: " + altitude + " m.");
+        return altitude;
+    }
+
+    /**
+     * A GPS position read from a photo. {@link #accuracy} and {@link #altitude}
+     * are null when the photo does not record them.
+     */
+    public static class PhotoLocation {
+        public final double latitude;
+        public final double longitude;
+        /** Horizontal positioning error in metres, or null when unknown. */
+        public final Double accuracy;
+        /** Altitude in metres above sea level, or null when unknown. */
+        public final Double altitude;
+
+        public PhotoLocation(double latitude, double longitude,
+                Double accuracy, Double altitude) {
+            this.latitude = latitude;
+            this.longitude = longitude;
+            this.accuracy = accuracy;
+            this.altitude = altitude;
         }
     }
 

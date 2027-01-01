@@ -2,6 +2,7 @@ package org.biologer.biologer.gui;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -13,6 +14,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.InputType;
@@ -99,6 +101,12 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
     private static final long PHOTO_DATE_THRESHOLD_MILLIS = 10 * 60 * 1000L;
     private static final String PREF_ALWAYS_USE_PHOTO_LOCATION = "always_use_photo_location";
     private static final String PREF_ALWAYS_USE_PHOTO_DATE = "always_use_photo_date";
+    /**
+     * True once the user has chosen the location stored in a picked photo,
+     * meaning the device GPS must stop delivering fixes that would overwrite
+     * it. Cleared as soon as the user asks for the device location again.
+     */
+    private boolean locationFromPhoto = false;
     private LocationManager locationManager;
     private LocationListenerCompat locationListener;
     private TaxonSearchHelper taxonSearchHelper;
@@ -328,6 +336,12 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
         locationListener = new LocationListenerCompat() {
             @Override
             public void onLocationChanged(@NonNull Location location) {
+                if (locationFromPhoto) {
+                    // The user chose the coordinates stored in a photo; a GPS fix
+                    // must not overwrite them (issue #3).
+                    Log.d(TAG, "GPS fix ignored: the entry uses the photo location.");
+                    return;
+                }
                 viewModel.setCoordinates(new LatLng(location.getLatitude(), location.getLongitude()));
                 if (location.hasAltitude() && location.getAltitude() > 0) {
                     viewModel.setElevation(location.getAltitude());
@@ -1252,7 +1266,7 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
     }
 
     private final ActivityResultLauncher<PickVisualMediaRequest> pickSingleImage = registerForActivityResult(
-            new ActivityResultContracts.PickVisualMedia(), uri -> {
+            new LocationAwarePickVisualMedia(), uri -> {
                 if (uri != null) {
                     resizeAndDisplayImage(uri);
                     handlePickedPhotoData(uri);
@@ -1260,7 +1274,7 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
             });
 
     ActivityResultLauncher<PickVisualMediaRequest> pickMultipleImages = registerForActivityResult(
-            new ActivityResultContracts.PickMultipleVisualMedia(), photoPicker -> {
+            new LocationAwarePickMultipleVisualMedia(), photoPicker -> {
                 if (!photoPicker.isEmpty()) {
                     int allowedImages = getEmptyImageSlots();
                     if (photoPicker.size() > allowedImages) {
@@ -1270,7 +1284,7 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
                                         getString(R.string.limit_photo3), Toast.LENGTH_LONG).show();
                     }
 
-                    double[] photoLocation = null;
+                    PhotoUtils.PhotoLocation photoLocation = null;
                     Calendar photoDate = null;
                     for (Uri uri : photoPicker) {
                         resizeAndDisplayImage(uri);
@@ -1294,28 +1308,68 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
             });
 
     /**
-     * Opens the system photo picker. The ACCESS_MEDIA_LOCATION permission is
-     * requested first: the system photo picker strips GPS location data from
-     * picked photos for privacy reasons (Google issue 243294058, marked as
-     * won't fix). With the permission granted, the unredacted location can be
-     * read from the picked photo via EXIF or a MediaStore query - the
-     * workaround used by most other affected apps. The picker is launched
-     * even when the permission is denied; photos can still be used, only
-     * their location data may be missing.
+     * Opens the system photo picker, making sure the app is allowed to read
+     * location metadata from the picked photos.
+     * <p>
+     * Reading GPS data from a picked photo requires the ACCESS_MEDIA_LOCATION
+     * runtime permission (Google issue 243294058). Because that is a dangerous
+     * permission the system shows its own consent dialog, so no dialog of our
+     * own is needed while the permission is still grantable:
+     * <ul>
+     *   <li>already granted -&gt; open the picker straight away;</li>
+     *   <li>not granted yet -&gt; ask through the standard system dialog and open
+     *       the picker whichever way the user answers, because photos remain
+     *       usable without the permission (only their GPS data is missing);</li>
+     *   <li>permanently denied -&gt; the system no longer shows a dialog, so offer
+     *       to open the app's settings instead.</li>
+     * </ul>
      */
     private void openGalleryPicker() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_MEDIA_LOCATION)
-                == PackageManager.PERMISSION_GRANTED) {
+        if (hasMediaLocationPermission()) {
             launchGalleryPicker();
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            // The permission was added in API 29. Requesting it is the only way
+            // to obtain it; the result is handled in onRequestPermissionsResult.
+            ActivityCompat.requestPermissions(this,
+                    new String[]{Manifest.permission.ACCESS_MEDIA_LOCATION},
+                    REQUEST_MEDIA_LOCATION_PERMISSION);
         } else {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                ActivityCompat.requestPermissions(this,
-                        new String[]{Manifest.permission.ACCESS_MEDIA_LOCATION},
-                        REQUEST_MEDIA_LOCATION_PERMISSION);
-            }
+            // No such permission before Android 10 - the picker never redacts GPS.
+            launchGalleryPicker();
         }
     }
 
+    /** Whether Biologer may read location data from media on this device. */
+    private boolean hasMediaLocationPermission() {
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_MEDIA_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /**
+     * Offers to open Biologer's settings after ACCESS_MEDIA_LOCATION has been
+     * denied for good, i.e. the system will no longer show its consent dialog.
+     * Cancelling still opens the picker - the permission only affects whether
+     * the coordinates stored in the photo can be read.
+     */
+    private void showMediaLocationSettingsDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.media_location_rationale_title)
+                .setMessage(R.string.media_location_rationale)
+                .setCancelable(false)
+                .setPositiveButton(R.string.open_settings, (dialog, which) ->
+                        startActivity(new Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", getPackageName(), null))))
+                .setNegativeButton(R.string.cancel, (dialog, which) ->
+                        // Let the user pick the photo anyway - only the
+                        // location data will be missing.
+                        launchGalleryPicker())
+                .show();
+    }
+
+    /** Launches the system photo picker. */
     private void launchGalleryPicker() {
         int emptySlots = getEmptyImageSlots();
         if (emptySlots == 1) {
@@ -1339,22 +1393,54 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
 
         if (requestCode == REQUEST_MEDIA_LOCATION_PERMISSION) {
-            if (grantResults.length > 0 && grantResults[0] != PackageManager.PERMISSION_GRANTED) {
-                Log.d(TAG, "ACCESS_MEDIA_LOCATION denied; picked photos may not carry location data.");
+            boolean granted = grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            if (granted) {
+                launchGalleryPicker();
+            } else if (ActivityCompat.shouldShowRequestPermissionRationale(this,
+                    Manifest.permission.ACCESS_MEDIA_LOCATION)) {
+                // Denied for now, but the system will ask again next time. Do not
+                // nag: open the picker and carry on without the photo's GPS data.
+                Log.d(TAG, "ACCESS_MEDIA_LOCATION denied for now; picked photos "
+                        + "may not carry location data.");
+                launchGalleryPicker();
+            } else {
+                // Permanently denied - the request above returned without showing
+                // any dialog, so point the user to the app's settings.
+                Log.d(TAG, "ACCESS_MEDIA_LOCATION permanently denied.");
+                showMediaLocationSettingsDialog();
             }
-            // Launch the picker in both cases - only the location data is affected.
-            launchGalleryPicker();
         }
     }
 
     private ExifInterface getExifData(Uri imageUri) throws IOException {
         ExifInterface exifData = null;
-        InputStream imageStream = getContentResolver().openInputStream(imageUri);
+        InputStream imageStream = openPhotoStream(imageUri);
         if (imageStream != null) {
             exifData = new ExifInterface(imageStream);
             imageStream.close();
         }
         return exifData;
+    }
+
+    /**
+     * Opens a stream for the picked photo. Tries the original (unredacted)
+     * file first - required to read GPS EXIF - but falls back to the sanitized
+     * copy the picker serves when original access is not allowed. The
+     * provider throws either {@link SecurityException} or
+     * {@link UnsupportedOperationException} ("Require original is only
+     * supported ... when location sharing is explicitly granted"), so both -
+     * and any other failure - must be caught to avoid crashing the app.
+     */
+    private InputStream openPhotoStream(Uri imageUri) throws IOException {
+        Uri originalUri = PhotoUtils.getUnredactedUri(this, imageUri);
+        try {
+            return getContentResolver().openInputStream(originalUri);
+        } catch (Exception e) {
+            Log.d(TAG, "Could not open original photo (" + e.getClass().getSimpleName()
+                    + "); falling back to sanitized copy.");
+            return getContentResolver().openInputStream(imageUri);
+        }
     }
 
     /**
@@ -1371,10 +1457,13 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
      * then a MediaStore query is used as a fallback, which works around the
      * system photo picker's GPS stripping (Google issue 243294058) when the
      * app holds the ACCESS_MEDIA_LOCATION permission.
+     * <p>
+     * MediaStore exposes no accuracy column, so the coordinate precision read
+     * from EXIF is lost on the fallback path.
      */
-    private double[] readPhotoLocation(Uri uri) {
+    private PhotoUtils.PhotoLocation readPhotoLocation(Uri uri) {
         try {
-            double[] coords = PhotoUtils.getGpsCoordinates(getExifData(uri));
+            PhotoUtils.PhotoLocation coords = PhotoUtils.getGpsLocation(getExifData(uri));
             if (coords != null) {
                 return coords;
             }
@@ -1382,11 +1471,17 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
             Log.e(TAG, "Could not read EXIF data from picked photo.", e);
         }
         PhotoUtils.MediaStoreData mediaStoreData = PhotoUtils.getMediaStoreData(this, uri);
-        if (mediaStoreData != null && mediaStoreData.latitude != null && mediaStoreData.longitude != null) {
+        if (mediaStoreData != null && mediaStoreData.latitude != null && mediaStoreData.longitude != null
+                // (0.0, 0.0) means "no location" - never a real coordinate.
+                && !(mediaStoreData.latitude == 0.0 && mediaStoreData.longitude == 0.0)) {
             Log.d(TAG, "Location read from MediaStore fallback: "
                     + mediaStoreData.latitude + ", " + mediaStoreData.longitude);
-            return new double[]{mediaStoreData.latitude, mediaStoreData.longitude};
+            return new PhotoUtils.PhotoLocation(
+                    mediaStoreData.latitude, mediaStoreData.longitude, null, null);
         }
+        Log.d(TAG, "No location data available for picked photo " + uri
+                + " (EXIF missing or zeroed, MediaStore fallback empty - "
+                + "check the ACCESS_MEDIA_LOCATION permission).");
         return null;
     }
 
@@ -1418,7 +1513,7 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
      * (issue #27). When the user has checked "Always do this", the photo's
      * location is applied without asking.
      */
-    private void promptForPhotoLocation(double[] photoLocation) {
+    private void promptForPhotoLocation(PhotoUtils.PhotoLocation photoLocation) {
         if (photoLocation == null) {
             return;
         }
@@ -1429,7 +1524,7 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
         if (hasCurrentCoordinates) {
             float[] results = new float[1];
             Location.distanceBetween(current.latitude, current.longitude,
-                    photoLocation[0], photoLocation[1], results);
+                    photoLocation.latitude, photoLocation.longitude, results);
             if (results[0] <= PHOTO_LOCATION_THRESHOLD_METERS) {
                 return;
             }
@@ -1442,6 +1537,9 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
                 getString(R.string.photo_location_prompt),
                 PREF_ALWAYS_USE_PHOTO_LOCATION,
                 () -> applyPhotoLocation(photoLocation),
+                // Hand the coordinates back to the GPS in case an earlier photo
+                // had already switched the device location off.
+                this::resumeDeviceLocationUpdates,
                 R.string.use_photo_location,
                 R.string.use_device_location
         );
@@ -1471,14 +1569,37 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
                 getString(R.string.photo_date_prompt),
                 PREF_ALWAYS_USE_PHOTO_DATE,
                 () -> applyPhotoDate(photoDate),
+                null,
                 R.string.use_photo_date,
                 R.string.use_device_date
         );
     }
 
-    private void applyPhotoLocation(double[] photoLocation) {
-        viewModel.setCoordinates(new LatLng(photoLocation[0], photoLocation[1]));
-        Log.d(TAG, "Location from photo applied: " + photoLocation[0] + ", " + photoLocation[1]);
+    /**
+     * Applies the coordinates stored in a picked photo to the entry.
+     * <p>
+     * The device GPS is switched off at the same time: it keeps delivering
+     * fixes while this screen is open, and every one of them would otherwise
+     * overwrite the coordinates the user just chose (issue #3). The precision
+     * and the altitude recorded in the photo replace the device ones, or become
+     * unknown when the photo does not store them.
+     */
+    private void applyPhotoLocation(PhotoUtils.PhotoLocation photoLocation) {
+        locationFromPhoto = true;
+        stopDeviceLocationUpdates();
+        viewModel.setCoordinates(new LatLng(photoLocation.latitude, photoLocation.longitude));
+        viewModel.setAccuracy(photoLocation.accuracy);
+        if (photoLocation.altitude != null) {
+            viewModel.setElevation(photoLocation.altitude);
+        } else {
+            // No altitude in the photo - do not keep the one measured at the
+            // device, it belongs to a different place.
+            viewModel.setElevation(null);
+            updateElevationFromApi(photoLocation.latitude, photoLocation.longitude);
+        }
+        Log.d(TAG, "Location from photo applied: " + photoLocation.latitude + ", "
+                + photoLocation.longitude + "; accuracy: " + photoLocation.accuracy
+                + "; altitude: " + photoLocation.altitude);
     }
 
     private void applyPhotoDate(Calendar photoDate) {
@@ -1490,8 +1611,14 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
      * Shows a dialog asking whether the photo's data should be used, with an
      * "Always do this" checkbox. When checked, the choice is remembered in
      * SharedPreferences and future photos are applied without asking.
+     *
+     * @param onKeepDeviceData runs when the user keeps the device data; may be
+     *                         null. Used to hand control back to the device GPS
+     *                         after it was stopped for a previously chosen photo
+     *                         location.
      */
     private void showPhotoDataChoiceDialog(String message, String alwaysKey, Runnable onUsePhotoData,
+            Runnable onKeepDeviceData,
             @StringRes int usePhotoText, @StringRes int keepDeviceText) {
         View dialogView = getLayoutInflater().inflate(R.layout.dialog_photo_data_choice, null);
         TextView messageView = dialogView.findViewById(R.id.textViewPhotoDataMessage);
@@ -1508,7 +1635,11 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
                     }
                     onUsePhotoData.run();
                 })
-                .setNegativeButton(keepDeviceText, null)
+                .setNegativeButton(keepDeviceText, (dialog, which) -> {
+                    if (onKeepDeviceData != null) {
+                        onKeepDeviceData.run();
+                    }
+                })
                 .show();
     }
 
@@ -1517,7 +1648,10 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
             new ActivityResultCallback<>() {
                 @Override
                 public void onActivityResult(ActivityResult result) {
-                    locationManager.removeUpdates(locationListener);
+                    // The map coordinates are authoritative too - keep the GPS from
+                    // overwriting them.
+                    locationFromPhoto = false;
+                    stopDeviceLocationUpdates();
                     if (result.getData() != null) {
                         viewModel.setCoordinates(getLatLongFromMap(result));
                         viewModel.setAccuracy(getAccuracyFromMap(result));
@@ -1537,8 +1671,35 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
         return 3 - currentCount;
     }
 
+    /**
+     * Stops delivering device location fixes to this screen. Used when the
+     * coordinates come from a picked photo, whose GPS must not be overwritten by
+     * a later fix (issue #3).
+     */
+    private void stopDeviceLocationUpdates() {
+        if (locationManager != null && locationListener != null) {
+            locationManager.removeUpdates(locationListener);
+            Log.d(TAG, "Device location updates stopped.");
+        }
+    }
+
+    /**
+     * Hands the coordinates back to the device GPS after they were taken from a
+     * photo, so that a later fix updates the entry again.
+     */
+    private void resumeDeviceLocationUpdates() {
+        if (!locationFromPhoto) {
+            return;
+        }
+        Log.d(TAG, "Device location resumed after the user kept it.");
+        getLocation(100, 2);
+    }
+
     // Function used to retrieve the location
     private void getLocation(int time, int distance) {
+        // An explicit request for the device location always wins over a
+        // location previously taken from a photo.
+        locationFromPhoto = false;
         if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED &&
                 ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
             locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, time, distance, locationListener);
@@ -1844,5 +2005,53 @@ public class ActivityObservation extends AppCompatActivity implements View.OnCli
         } else {
             Toast.makeText(this, R.string.no_image_to_view, Toast.LENGTH_SHORT).show();
         }
+    }
+
+    /**
+     * A {@link ActivityResultContracts.PickVisualMedia} contract that asks the
+     * system photo picker to share the location metadata of the selected photos
+     * through {@link MediaStore#EXTRA_REQUEST_LOCATION_METADATA_ACCESS}.
+     * <p>
+     * The AndroidX {@code PickVisualMediaRequest} builder (activity 1.13.1) has
+     * no API for arbitrary intent extras, so {@link #createIntent} is overridden
+     * to add it. The extra only exists from Android 17.1 onwards; on older
+     * releases it is simply ignored, and the ACCESS_MEDIA_LOCATION permission
+     * alone is what unlocks the GPS data (see
+     * {@link PhotoUtils#getUnredactedUri}). The user still makes the final
+     * choice in the picker UI, which is why no dialog of our own is shown.
+     */
+    private class LocationAwarePickVisualMedia extends ActivityResultContracts.PickVisualMedia {
+        @Override
+        public Intent createIntent(Context context, PickVisualMediaRequest input) {
+            Intent intent = super.createIntent(context, input);
+            return addLocationMetadataExtra(intent);
+        }
+    }
+
+    /**
+     * Multi-image counterpart of {@link LocationAwarePickVisualMedia}; see there
+     * for the rationale behind overriding {@link #createIntent}.
+     */
+    private class LocationAwarePickMultipleVisualMedia
+            extends ActivityResultContracts.PickMultipleVisualMedia {
+        @Override
+        public Intent createIntent(Context context, PickVisualMediaRequest input) {
+            Intent intent = super.createIntent(context, input);
+            return addLocationMetadataExtra(intent);
+        }
+    }
+
+    /**
+     * Adds the picker's location-metadata extra when it is both supported by the
+     * platform and meaningful, i.e. when Biologer holds the permission needed to
+     * read the metadata anyway. Without the permission the picker would have
+     * nothing to share.
+     */
+    private Intent addLocationMetadataExtra(Intent intent) {
+        if (hasMediaLocationPermission()
+                && Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
+            intent.putExtra(MediaStore.EXTRA_REQUEST_LOCATION_METADATA_ACCESS, true);
+        }
+        return intent;
     }
 }

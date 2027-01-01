@@ -239,6 +239,9 @@
     <string name="use_device_location">Zadrži lokaciju</string>
     <string name="use_photo_date">Izvuči datum</string>
     <string name="use_device_date">Zadrži datum</string>
+    <string name="media_location_rationale_title">Lokacije slika</string>
+    <string name="media_location_rationale">Biologer može izvući lokaciju vašeg zapažanja ako su koordinate sačuvane u datoteci slike. Dozvolu "Lokacija" uključite u sistemskim postavkama kako bi Biologer mogao pročitati lokaciju s slike.</string>
+    <string name="open_settings">Otvori postavke</string>
     <string name="flag_image">Slika zastave</string>
     <string name="export_licence_10">CC BY-SA 4.0</string>
     <string name="export_licence_20">CC BY-NC-SA 4.0</string>

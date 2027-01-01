@@ -221,6 +221,9 @@
     <string name="use_device_location">Keep location</string>
     <string name="use_photo_date">Extract date</string>
     <string name="use_device_date">Keep date</string>
+    <string name="media_location_rationale_title">Photo locations</string>
+    <string name="open_settings">Open settings</string>
+    <string name="media_location_rationale">Biologer can extract the location of your observation when the coordinates are saved in the photo file. Give the Location permission from the system settings to allow Biologer to read the photo location.</string>
     <string name="flag_image">Flag image</string>
     <string name="export_licence_10">CC BY-SA 4.0</string>
     <string name="export_licence_20">CC BY-SA-NC 4.0</string>

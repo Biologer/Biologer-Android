@@ -597,6 +597,9 @@ Upotreba takvih fotografija je ograničena na Administratore baze podataka, taks
     <string name="use_device_location">"Zadrži lokaciju"</string>
     <string name="use_photo_date">"Izvuci datum"</string>
     <string name="use_device_date">"Zadrži datum"</string>
+    <string name="media_location_rationale_title">Lokacije slika</string>
+    <string name="media_location_rationale">Biologer može da izvuče lokaciju vašeg zapažanja ako su koordinate sačuvane u datoteci slike. Dozvolu „Lokacija“ uključite u sistemskim podešavanjima kako bi Biologer mogao da pročita lokaciju sa slike.</string>
+    <string name="open_settings">Otvori podešavanja</string>
     <string name="could_not_access_icon">Pristup ikonici za slanje nije moguć.</string>
     <string name="empty_coordinates">Koordinate su prazne!</string>
     <string name="empty_database_url">Adresa baze podataka je prazna!</string>

@@ -567,4 +567,7 @@
     <string name="use_device_location">"Задржи локацију"</string>
     <string name="use_photo_date">"Извуци датум"</string>
     <string name="use_device_date">"Задржи датум"</string>
+    <string name="media_location_rationale_title">Локације слика</string>
+    <string name="media_location_rationale">Биологер може да извуче локацију вашег запажања ако су координате сачуване у датотеци слике. Дозволу „Локација“ укључите у системским подешавањима како би Биологер могао да прочита локацију са слике.</string>
+    <string name="open_settings">Отвори подешавања</string>
 </resources>
